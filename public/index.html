@@ -21,6 +21,13 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-o
 #msg.err{display:block;background:#3a1a20;color:#ffc2c8}
 #msg.info{display:block;background:var(--card);color:var(--mute)}
 main{padding:0 max(5vw,16px) 40px}
+.formats{margin:2px max(5vw,16px) 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.formats .lbl{flex:none;font-size:13px;color:var(--mute);margin-right:2px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:700}
+.chip:hover{color:var(--ink);border-color:#3a4a5d}
+.chip[aria-pressed=true]{background:var(--win);border-color:var(--win);color:#111}
+.chip .n{font-size:12px;font-weight:700;opacity:.75}
+@media(max-width:600px){.formats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}}
 .tabs{margin:4px max(5vw,16px) 18px;display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:14px;width:fit-content;max-width:100%}
 .tab{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px;font-weight:800}
 .tab:hover{color:var(--ink)}
@@ -99,6 +106,7 @@ main{padding:0 max(5vw,16px) 40px}
   <span>Next check in: <b id="countdown">—</b></span>
 </div>
 <div id="msg"></div>
+<div class="formats" id="formats" role="group" aria-label="Filter by format"></div>
 <div class="tabs" role="tablist" aria-label="Matches">
   <button class="tab" role="tab" id="tab-live" aria-controls="games" aria-selected="true" data-tab="live"><span class="dot"></span>Live <span class="count" id="n-live">0</span></button>
   <button class="tab" role="tab" id="tab-upcoming" aria-controls="games" aria-selected="false" tabindex="-1" data-tab="upcoming">Upcoming <span class="count" id="n-upcoming">0</span></button>
@@ -186,8 +194,31 @@ function meta(g) {
 let activeTab = 'live';
 let lastGames = [];
 
-function render(games) {
-  lastGames = games;
+// ── Format filter (Test / ODI / T20I / ...), built from the matches on now ──
+let activeFormat = 'all';
+const FORMAT_NAMES = { 'Other OD': 'Other one-day', 'Other T20': 'Other T20', 'Other FC': 'Other first-class' };
+const FORMAT_ORDER = ['Test', 'ODI', 'T20I', 'First-class', 'List A', 'Twenty20', 'T20'];
+const fmtOf = g => g.format || 'Other';
+const fmtLabel = f => FORMAT_NAMES[f] || f;
+const rank = f => { const i = FORMAT_ORDER.indexOf(f); return i < 0 ? 99 : i; };
+
+function renderFormats(games) {
+  const counts = {};
+  games.forEach(g => { counts[fmtOf(g)] = (counts[fmtOf(g)] || 0) + 1; });
+  const list = Object.keys(counts).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  if (activeFormat !== 'all' && !counts[activeFormat]) activeFormat = 'all';   // that format has finished
+  const chip = (val, text, n) =>
+    `<button class="chip" data-format="${esc(val)}" aria-pressed="${activeFormat === val}">${esc(text)} <span class="n">${n}</span></button>`;
+  $('formats').innerHTML = list.length > 1
+    ? '<span class="lbl">Format</span>' + chip('all', 'All formats', games.length) + list.map(f => chip(f, fmtLabel(f), counts[f])).join('')
+    : '';   // only one format on: nothing to filter
+}
+
+function render(allGames) {
+  lastGames = allGames;
+  const current = allGames.filter(g => g.state === 'in' || g.state === 'pre');
+  renderFormats(current);
+  const games = activeFormat === 'all' ? current : current.filter(g => fmtOf(g) === activeFormat);
   const live = games.filter(g => g.state === 'in');
   const upcoming = games.filter(g => g.state === 'pre');
   $('n-live').textContent = live.length;
@@ -195,13 +226,14 @@ function render(games) {
 
   const list = activeTab === 'live' ? live : upcoming;
   const intl = $('league').value === 'cricket-intl';
+  const fmtNote = activeFormat === 'all' ? '' : ` ${fmtLabel(activeFormat)}`;
   const empty = activeTab === 'live'
-    ? `Nothing live right now${upcoming.length ? ` — ${upcoming.length} upcoming match${upcoming.length > 1 ? 'es' : ''} in the Upcoming tab` : ''}.${intl ? ' Try “All series” for domestic games.' : ''}`
-    : `No upcoming matches on the schedule.${intl ? ' Try “All series” for domestic games.' : ''}`;
+    ? `No${fmtNote} matches live right now${upcoming.length ? ` — ${upcoming.length} upcoming in the Upcoming tab` : ''}.${intl ? ' Try “All series” for domestic games.' : ''}`
+    : `No upcoming${fmtNote} matches on the schedule.${intl ? ' Try “All series” for domestic games.' : ''}`;
   $('games').setAttribute('aria-labelledby', `tab-${activeTab}`);
   $('games').innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">${empty}</div>`;
 
-  games.forEach(g => lastScores[g.id] = g.teams.map(t => t.score).join('|'));
+  allGames.forEach(g => lastScores[g.id] = g.teams.map(t => t.score).join('|'));
   setTimeout(() => document.querySelectorAll('.flash').forEach(el => el.classList.remove('flash')), 2500);
 }
 
@@ -256,9 +288,16 @@ $('games').addEventListener('click', e => {
 });
 $('games').addEventListener('keydown', e => { if (e.key === 'Escape') document.activeElement?.blur(); });
 
+$('formats').addEventListener('click', e => {
+  const c = e.target.closest('.chip');
+  if (!c) return;
+  activeFormat = c.dataset.format;
+  render(lastGames);
+});
 $('refresh').addEventListener('click', load);
 $('league').addEventListener('change', () => {
   lastScores = {};
+  activeFormat = 'all';
   $('games').innerHTML = '<div class="empty">Loading scores…</div>';
   load();
 });
