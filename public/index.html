@@ -53,8 +53,46 @@ main{padding:0 max(5vw,16px) 40px}
 .src:hover,.src:focus-visible{color:var(--ink);border-color:var(--mute);outline:none}
 .src::after{content:attr(data-url);position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;width:max-content;max-width:min(300px,80vw);overflow-wrap:anywhere;background:#000;color:#fff;font-weight:400;font-size:12px;line-height:1.35;padding:6px 9px;border-radius:6px;box-shadow:0 4px 14px rgb(0 0 0/.4);opacity:0;pointer-events:none;transition:opacity .15s}
 .src:hover::after,.src:focus-visible::after{opacity:1}
+.status .l{display:inline-flex;align-items:center;gap:8px}
+.expand{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;min-height:0}
+.expand:hover,.expand:focus-visible{color:var(--ink);border-color:var(--mute);background:var(--bg)}
+.expand svg{width:13px;height:13px}
+/* Scorecard overlay */
+.sc{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgb(4 8 14/.72);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s}
+.sc.on{opacity:1}
+.sc[hidden]{display:none}
+.sheet{width:min(920px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--card);border:1px solid #3a4a5d;border-radius:18px;box-shadow:0 30px 80px rgb(0 0 0/.55);transform:translateY(14px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sc.on .sheet{transform:none}
+.sh-head{position:sticky;top:0;z-index:1;background:linear-gradient(180deg,#1d2937,#18222e);border-bottom:1px solid var(--line);padding:18px 20px 0}
+.sh-top{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.sh-title{margin:0;font-size:clamp(20px,3vw,26px);line-height:1.15;font-weight:800}
+.sh-sub{margin-top:6px;font-size:14px;color:var(--mute)}
+.sh-sub b{color:var(--ink);font-weight:600}
+.close{flex:none;width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;border-radius:10px}
+.close svg{width:18px;height:18px}
+.itabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.itab{flex:none;min-height:42px;padding:0 14px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:var(--mute);font-size:14px;font-weight:700}
+.itab b{color:var(--ink);margin-left:6px;font-variant-numeric:tabular-nums}
+.itab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--win)}
+.sh-body{padding:16px 20px 22px;display:grid;gap:18px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{font-size:12px;font-weight:600;color:var(--mute);text-align:right;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid rgb(255 255 255/.05);text-align:right;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal;padding-left:0;width:100%}
+.tbl td.big{font-weight:800;color:var(--ink)}
+.tbl .who{font-weight:700}
+.tbl .how{display:block;font-size:12px;color:var(--mute);font-weight:400;margin-top:1px}
+.tbl tr.now .who::after{content:"*";color:var(--win);margin-left:3px}
+.tbl tr.now td{background:rgb(255 230 0/.05)}
+.tbl tfoot td{border-bottom:0;padding-top:11px}
+.tbl tfoot .tot{font-size:16px;font-weight:800}
+.sec{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 2px}
+.fow{font-size:13px;line-height:1.7;color:var(--mute)}
+.fow b{color:var(--ink);font-weight:600}
+.sc-msg{padding:30px 20px;color:var(--mute);text-align:center}
+@media(max-width:600px){.sc{padding:0;place-items:end stretch}.sheet{max-height:92vh;border-radius:18px 18px 0 0}.sh-body{padding:14px 14px 22px}.sh-head{padding:14px 14px 0}.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 5px}.tbl .hide-sm{display:none}}
 .none{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px 16px;font-size:15px}
-.game{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:214px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:box-shadow .4s,border-color .2s;outline:none}
+.game{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:224px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:box-shadow .4s,border-color .2s;outline:none}
 .game:hover,.game:focus-visible,.game.open{border-color:#3a4a5d}
 .game:focus-visible{box-shadow:0 0 0 2px var(--win)}
 .foot{margin-top:auto;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -63,7 +101,7 @@ main{padding:0 max(5vw,16px) 40px}
 .hint .touch{display:none}
 @media (hover:none){.hint .mouse{display:none}.hint .touch{display:inline}}
 /* Details panel: slides up over the card on hover, keyboard focus or tap */
-.details{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:16px;
+.details{position:absolute;inset:46px 0 0 0;z-index:2;display:flex;flex-direction:column;padding:12px 16px 16px;border-radius:0 0 14px 14px;
   background:linear-gradient(180deg,#1d2937 0%,#16202b 100%);border-top:1px solid #3a4a5d;
   transform:translateY(102%);opacity:.6;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s;overflow:auto}
 .game:hover .details,.game:focus-visible .details,.game:has(.details :focus-visible) .details,.game.open .details{transform:none;opacity:1}
@@ -124,6 +162,7 @@ main{padding:0 max(5vw,16px) 40px}
   <button class="tab" role="tab" id="tab-upcoming" aria-controls="games" aria-selected="false" tabindex="-1" data-tab="upcoming">Upcoming <span class="count" id="n-upcoming">0</span></button>
 </div>
 <main id="games" role="tabpanel"><div class="empty">Loading scores…</div></main>
+<div class="sc" id="sc" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sc-title" id="sheet"></div></div>
 
 <script>
 {
@@ -177,7 +216,7 @@ function card(g) {
   const source = g.source ? `<a class="src" href="${esc(g.source.url)}" data-url="${esc(g.source.url)}" target="_blank" rel="noopener">Source: ${esc(g.source.name)}</a>` : '<span></span>';
   const details = meta(g);
   return `<article class="game${changed ? ' flash' : ''}${openCards.has(g.id) ? ' open' : ''}" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.teams.map(t => t.name).join(' v '))}">
-    <div class="status"><span>${label}</span><span>${esc(g.detail)}</span></div>
+    <div class="status"><span class="l">${label}${g.state === 'in' && g.scorecard ? `<button class="expand" data-id="${esc(g.id)}" aria-label="Open full scorecard" title="Full scorecard">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
     ${g.teams.map(t => `
       <div class="team${t.winner ? ' win' : ''}">
         ${t.logo ? `<img src="${esc(t.logo)}" alt="">` : '<span></span>'}
@@ -186,7 +225,6 @@ function card(g) {
       </div>`).join('')}
     <div class="foot">${source}${details ? `<span class="hint">${ICON.up}<span class="mouse">Hover for details</span><span class="touch">Tap for details</span></span>` : ''}</div>
     ${details ? `<div class="details">
-      <h3><span>Match details</span><b>${esc(g.teams.map(t => t.name).join(' v '))}</b></h3>
       ${details}
       <div class="foot">${source}</div>
     </div>` : ''}
@@ -219,6 +257,8 @@ const ICON = {
   venue: svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'),
   time: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   up: svg('<path d="m6 15 6-6 6 6"/>'),
+  expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
+  close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
 };
 
 function meta(g) {
@@ -315,6 +355,7 @@ async function load() {
     msg.className = 'err';
     msg.textContent = `${err.message}. Showing the last scores we had; will retry automatically.`;
   }
+  if (scGame) { scGame = lastGames.find(x => x.id === scGame.id) || scGame; fetchScorecard(); }
   secondsLeft = REFRESH_SECONDS;
 }
 
@@ -353,6 +394,119 @@ $('formats').addEventListener('click', e => {
   activeFormat = c.dataset.format;
   render(lastGames);
 });
+// ── Full scorecard overlay (live matches) ─────────────────────────
+let scGame = null, scData = null, scInnings = null, scReturn = null;
+
+function scHead(title, sub) {
+  return `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">${title}</h2>${sub ? `<div class="sh-sub">${sub}</div>` : ''}</div>
+    <button class="close" id="sc-close" aria-label="Close scorecard">${ICON.close}</button></div>`;
+}
+
+function renderScorecard() {
+  const g = scGame, d = scData;
+  const title = esc(g.teams.map(t => t.name).join(' v '));
+  if (!d || d.error) {
+    $('sheet').innerHTML = scHead(title, esc(g.series || '')) + '</div>' +
+      `<div class="sc-msg">${d ? esc(d.error) : 'Loading scorecard…'}</div>`;
+    if (!$('sc').hidden) $('sc-close')?.focus({ preventScroll: true });
+    return;
+  }
+  const inns = d.innings || [];
+  if (!inns.length) {
+    $('sheet').innerHTML = scHead(title, esc(d.status || g.detail)) + '</div><div class="sc-msg">No innings yet.</div>';
+    return;
+  }
+  if (scInnings === null || !inns.some(i => i.period === scInnings)) {
+    scInnings = (inns.find(i => i.current) || inns[inns.length - 1]).period;
+  }
+  const inn = inns.find(i => i.period === scInnings);
+  const sub = `${g.series ? `<b>${esc(g.series)}</b> · ` : ''}${esc(d.status || g.detail)}`;
+  const tabs = `<div class="itabs" role="tablist" aria-label="Innings">${inns.map(i =>
+    `<button class="itab" role="tab" data-p="${i.period}" aria-selected="${i.period === scInnings}">${esc(i.team)}${inns.filter(x => x.team === i.team).length > 1 ? ` ${ordinal(inns.filter(x => x.team === i.team).indexOf(i) + 1)}` : ''}<b>${esc(shortScore(i))}</b></button>`).join('')}</div>`;
+
+  const bat = inn.batting.length ? `<div><p class="sec">Batting</p><table class="tbl">
+    <thead><tr><th>Batter</th><th>R</th><th>B</th><th class="hide-sm">4s</th><th class="hide-sm">6s</th><th>SR</th></tr></thead>
+    <tbody>${inn.batting.map(p => `<tr class="${p.current ? 'now' : ''}"><td><span class="who">${esc(p.name)}${p.captain ? ' (c)' : ''}</span><span class="how">${esc(p.dismissal || (p.notOut ? 'not out' : ''))}</span></td>
+      <td class="big">${esc(p.r)}</td><td>${esc(p.b)}</td><td class="hide-sm">${esc(p.fours)}</td><td class="hide-sm">${esc(p.sixes)}</td><td>${esc(p.sr)}</td></tr>`).join('')}</tbody>
+    <tfoot>${inn.extras.total ? `<tr><td>Extras <span class="how" style="display:inline">${inn.extras.detail ? `(${esc(inn.extras.detail)})` : ''}</span></td><td class="big">${esc(inn.extras.total)}</td><td colspan="4" class="hide-sm"></td></tr>` : ''}
+      <tr><td class="tot">Total <span class="how" style="display:inline">${inn.overs ? `${esc(inn.overs)} ov` : ''}${inn.description ? ` · ${esc(inn.description)}` : ''}</span></td><td class="big tot" colspan="5" style="text-align:right">${esc(shortScore(inn))}${inn.target ? `<span class="how" style="display:inline;font-size:13px"> · target ${inn.target}</span>` : ''}</td></tr></tfoot>
+  </table></div>` : `<div class="sc-msg">Batting figures aren't available for this innings yet. Total: <b>${esc(shortScore(inn))}</b></div>`;
+
+  const bowl = inn.bowling.length ? `<div><p class="sec">Bowling</p><table class="tbl">
+    <thead><tr><th>Bowler</th><th>O</th><th class="hide-sm">M</th><th>R</th><th>W</th><th>Econ</th></tr></thead>
+    <tbody>${inn.bowling.map(p => `<tr class="${p.current ? 'now' : ''}"><td><span class="who">${esc(p.name)}</span>${p.wd || p.nb ? `<span class="how">${[p.wd && p.wd !== '0' ? `${esc(p.wd)} wd` : '', p.nb && p.nb !== '0' ? `${esc(p.nb)} nb` : ''].filter(Boolean).join(', ')}</span>` : ''}</td>
+      <td>${esc(p.o)}</td><td class="hide-sm">${esc(p.m)}</td><td>${esc(p.r)}</td><td class="big">${esc(p.w)}</td><td>${esc(p.econ)}</td></tr>`).join('')}</tbody></table></div>` : '';
+
+  const fow = inn.fow.length ? `<div><p class="sec">Fall of wickets</p><div class="fow">${inn.fow.map(f =>
+    `<b>${esc(f.runs)}-${esc(f.n)}</b> (${esc(f.name)}${f.over ? `, ${esc(f.over)} ov` : ''})`).join(' · ')}</div></div>` : '';
+
+  const scroll = $('sheet').scrollTop;
+  const a = document.activeElement;
+  const refocus = a?.classList?.contains('itab') ? `.itab[data-p="${a.dataset.p}"]` : (a?.id === 'sc-close' || !$('sheet').contains(a)) ? '#sc-close' : null;
+  $('sheet').innerHTML = scHead(title, sub) + tabs + '</div>' + `<div class="sh-body">${bat}${bowl}${fow}</div>`;
+  $('sheet').scrollTop = scroll;
+  if (refocus && !$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
+}
+const shortScore = i => i.runs !== '' ? (i.wickets === '10' || i.wickets === '' ? i.runs : `${i.runs}/${i.wickets}`) : i.score;
+const ordinal = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'} inns`;
+
+async function fetchScorecard() {
+  const g = scGame;
+  if (!g?.scorecard) return;
+  const s = g.scorecard;
+  try {
+    const res = await fetch(`/api/match?source=${encodeURIComponent(s.source)}&league=${encodeURIComponent(s.league)}&event=${encodeURIComponent(s.event)}`, { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    if (scGame !== g) return;
+    scData = res.ok ? d : { error: d.error || `Server error ${res.status}` };
+  } catch (err) {
+    if (scGame === g) scData = scData && !scData.error ? scData : { error: `Couldn't load the scorecard (${err.message}).` };
+  }
+  if (scGame === g) renderScorecard();
+}
+
+function openScorecard(g, from) {
+  scGame = g; scData = null; scInnings = null; scReturn = from;
+  renderScorecard();
+  $('sc').hidden = false;
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => $('sc').classList.add('on'));
+  $('sc-close')?.focus();
+  fetchScorecard();
+}
+function closeScorecard() {
+  if ($('sc').hidden) return;
+  $('sc').classList.remove('on');
+  document.body.style.overflow = '';
+  setTimeout(() => { $('sc').hidden = true; }, 200);
+  const back = scReturn && document.querySelector(`.expand[data-id="${CSS.escape(scGame.id)}"]`);
+  scGame = null; scData = null;
+  (back || scReturn)?.focus?.();
+}
+
+$('games').addEventListener('click', e => {
+  const b = e.target.closest('.expand');
+  if (!b) return;
+  e.stopPropagation();
+  const g = lastGames.find(x => x.id === b.dataset.id);
+  if (g) openScorecard(g, b);
+}, true);
+$('sc').addEventListener('click', e => {
+  if (e.target === $('sc') || e.target.closest('#sc-close')) closeScorecard();
+  const t = e.target.closest('.itab');
+  if (t) { scInnings = Number(t.dataset.p); renderScorecard(); }
+});
+document.addEventListener('keydown', e => {
+  if ($('sc').hidden) return;
+  if (e.key === 'Escape') closeScorecard();
+  if (e.key === 'Tab') {   // keep keyboard focus inside the overlay
+    const f = [...$('sheet').querySelectorAll('button, a[href]')];
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+
 $('refresh').addEventListener('click', load);
 $('league').addEventListener('change', () => {
   lastScores = {};

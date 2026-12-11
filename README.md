@@ -54,3 +54,6 @@ To turn on CricketData.org:
 Locally: `CRICKETDATA_API_KEY=your-key node server.js`
 
 To add another source, add an entry to `SOURCES` in `lib/scores.js` with a `url` and a `translate` function that returns the same match shape.
+
+## Full scorecard
+Live ESPN matches have an expand button next to LIVE. It opens the full scorecard (batting, bowling, extras, fall of wickets for each innings), served by `/api/match` from ESPN's match summary and refreshed with the page. CricketData.org matches don't have it, because each scorecard would use one of the 100 daily calls.

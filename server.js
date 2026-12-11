@@ -7,11 +7,23 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const { LEAGUES, getScores, listSources } = require('./lib/scores');
+const { LEAGUES, getScores, listSources, getScorecard } = require('./lib/scores');
 
 // ── The web server ──────────────────────────────────────────────────
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+
+  if (url.pathname === '/api/match') {
+    try {
+      const q = url.searchParams;
+      const card = await getScorecard(q.get('source') || '', q.get('league') || '', q.get('event') || '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(card));
+    } catch (err) {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: `Couldn't load the scorecard: ${err.message}` }));
+    }
+  }
 
   if (url.pathname === '/api/sources') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
