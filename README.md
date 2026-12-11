@@ -34,3 +34,6 @@ Option B, from the terminal:
 3. Run:  vercel --prod   to get your live address.
 
 Local running still works the same: node server.js
+
+## Match details
+Venue and start time come from ESPN. Each venue's local time zone and current weather come from Open-Meteo (https://open-meteo.com), which is free and needs no key. Weather is cached for 15 minutes per venue; if Open-Meteo is unreachable, matches still show without weather.

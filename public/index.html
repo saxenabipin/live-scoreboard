@@ -32,6 +32,10 @@ main{padding:0 max(5vw,16px) 40px}
 @media(max-width:600px){.tabs{width:auto;display:grid;grid-template-columns:1fr 1fr}.tab{justify-content:center;padding:0 10px;font-size:17px}}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .game{display:flex;flex-direction:column}
+.meta{margin:12px 0 14px;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;line-height:1.4}
+.meta dt{color:var(--mute)}
+.meta dd{margin:0;color:var(--ink)}
+.meta .soft{color:var(--mute)}
 .game>.team:last-of-type{margin-bottom:12px}
 .src{position:relative;align-self:flex-start;margin-top:auto;font-size:11px;font-weight:600;color:var(--mute);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 9px;text-decoration:none}
 .src:hover,.src:focus-visible{color:var(--ink);border-color:var(--mute);outline:none}
@@ -111,8 +115,44 @@ function card(g) {
         <span class="name">${esc(t.name)}<span class="rec">${esc(t.record)}</span></span>
         <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
       </div>`).join('')}
+    ${meta(g)}
     ${g.source ? `<a class="src" href="${esc(g.source.url)}" data-url="${esc(g.source.url)}" target="_blank" rel="noopener">Source: ${esc(g.source.name)}</a>` : ''}
   </article>`;
+}
+
+// ── Match details: venue, local time, weather ──────────────────────
+const fmtTime = (iso, tz, withDay) => {
+  try {
+    return new Date(iso).toLocaleString([], { timeZone: tz, hour: 'numeric', minute: '2-digit',
+      ...(withDay ? { weekday: 'short', month: 'short', day: 'numeric' } : {}) });
+  } catch { return ''; }
+};
+
+function localTime(g) {
+  const tz = g.venue?.tz;
+  if (!g.start) return '';
+  if (!tz) return `${fmtTime(g.start, undefined, true)} <span class="soft">your time</span>`;
+  if (g.state === 'in') {
+    return `${fmtTime(new Date().toISOString(), tz)} now <span class="soft">· started ${fmtTime(g.start, tz)}</span>`;
+  }
+  const day = z => { try { return new Date(g.start).toLocaleDateString([], { timeZone: z }); } catch { return ''; } };
+  const sameDay = day(tz) === day(undefined);
+  return `${fmtTime(g.start, tz, true)} <span class="soft">· ${fmtTime(g.start, undefined, !sameDay)} your time</span>`;
+}
+
+function meta(g) {
+  const rows = [];
+  if (g.venue?.name) rows.push(['Venue', `${esc(g.venue.name)}${g.venue.country && !g.venue.name.includes(g.venue.country) ? `<span class="soft">, ${esc(g.venue.country)}</span>` : ''}`]);
+  const lt = localTime(g);
+  if (lt) rows.push([g.venue?.tz ? 'Local time' : 'Start', lt]);
+  const w = g.weather;
+  if (w && Number.isFinite(w.tempC)) {
+    const f = Math.round(w.tempC * 9 / 5 + 32);
+    rows.push([g.state === 'pre' ? 'Weather now' : 'Weather', `${w.tempC}°C / ${f}°F, ${esc(w.text.toLowerCase())}` +
+      `<span class="soft"> · wind ${w.windKmh} km/h${w.rainMm > 0 ? ` · rain ${w.rainMm} mm` : ''}</span>`]);
+  }
+  if (!rows.length) return '';
+  return `<dl class="meta">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
 // Two tabs: matches being played now, and matches not started yet. Live opens first.
