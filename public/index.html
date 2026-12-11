@@ -21,8 +21,19 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-o
 #msg.err{display:block;background:#3a1a20;color:#ffc2c8}
 #msg.info{display:block;background:var(--card);color:var(--mute)}
 main{padding:0 max(5vw,16px) 40px}
+.sources{margin:2px max(5vw,16px) 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sources .lbl,.formats .lbl{flex:none;width:58px;font-size:13px;color:var(--mute)}
+.srcopt{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 13px 0 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:700}
+.srcopt .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--mute);display:grid;place-items:center}
+.srcopt .box svg{width:12px;height:12px;opacity:0}
+.srcopt[aria-pressed=true]{color:var(--ink);border-color:#3a4a5d;background:var(--card)}
+.srcopt[aria-pressed=true] .box{background:var(--win);border-color:var(--win);color:#111}
+.srcopt[aria-pressed=true] .box svg{opacity:1}
+.srcopt:disabled{opacity:.55;cursor:not-allowed}
+.srcopt .sub2{font-size:11px;font-weight:600;color:var(--mute)}
+.srcopt.bad .sub2{color:#ff9aa5}
+@media(max-width:600px){.sources{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.srcopt{flex:none}}
 .formats{margin:2px max(5vw,16px) 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.formats .lbl{flex:none;font-size:13px;color:var(--mute);margin-right:2px}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:700}
 .chip:hover{color:var(--ink);border-color:#3a4a5d}
 .chip[aria-pressed=true]{background:var(--win);border-color:var(--win);color:#111}
@@ -52,13 +63,13 @@ main{padding:0 max(5vw,16px) 40px}
 .hint .touch{display:none}
 @media (hover:none){.hint .mouse{display:none}.hint .touch{display:inline}}
 /* Details panel: slides up over the card on hover, keyboard focus or tap */
-.info{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:16px;
+.details{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:16px;
   background:linear-gradient(180deg,#1d2937 0%,#16202b 100%);border-top:1px solid #3a4a5d;
   transform:translateY(102%);opacity:.6;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s;overflow:auto}
-.game:hover .info,.game:focus-visible .info,.game:has(.info :focus-visible) .info,.game.open .info{transform:none;opacity:1}
-@media (hover:none){.game:hover:not(.open) .info{transform:translateY(102%);opacity:.6}}
-.info h3{margin:0 0 12px;font-size:12px;font-weight:700;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
-.info h3 b{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game:hover .details,.game:focus-visible .details,.game:has(.details :focus-visible) .details,.game.open .details{transform:none;opacity:1}
+@media (hover:none){.game:hover:not(.open) .details{transform:translateY(102%);opacity:.6}}
+.details h3{margin:0 0 12px;font-size:12px;font-weight:700;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.details h3 b{color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rows{display:grid;gap:10px}
 .row{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}
 .ico{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgb(255 255 255/.05);border:1px solid var(--line);color:var(--win)}
@@ -66,7 +77,7 @@ main{padding:0 max(5vw,16px) 40px}
 .k{font-size:11px;color:var(--mute);line-height:1.2}
 .v{font-size:14px;font-weight:600;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .v .soft{color:var(--mute);font-weight:400}
-.info .foot{padding-top:14px}
+.details .foot{padding-top:14px}
 .game.flash{box-shadow:0 0 0 2px var(--win)}
 .status{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:10px}
 .badge{font-weight:800;color:var(--live);display:inline-flex;align-items:center;gap:6px}
@@ -106,6 +117,7 @@ main{padding:0 max(5vw,16px) 40px}
   <span>Next check in: <b id="countdown">—</b></span>
 </div>
 <div id="msg"></div>
+<div class="sources" id="sources" role="group" aria-label="Data sources"></div>
 <div class="formats" id="formats" role="group" aria-label="Filter by format"></div>
 <div class="tabs" role="tablist" aria-label="Matches">
   <button class="tab" role="tab" id="tab-live" aria-controls="games" aria-selected="true" data-tab="live"><span class="dot"></span>Live <span class="count" id="n-live">0</span></button>
@@ -117,7 +129,37 @@ main{padding:0 max(5vw,16px) 40px}
 {
 // The page only talks to OUR backend. The backend talks to the sports source,
 // translates the data, caches it and hides any API key.
-const API = league => `/api/scores?league=${encodeURIComponent(league)}`;
+const API = league => `/api/scores?league=${encodeURIComponent(league)}&sources=${encodeURIComponent(chosenSources.join(','))}`;
+
+// ── Data sources: the viewer picks which ones to pull from (remembered in this browser) ──
+let sourceList = [{ key: 'espn', name: 'ESPN', available: true, note: '' }];
+let sourceHealth = {};   // key -> error text from the last load
+let chosenSources = ['espn'];
+try { const saved = JSON.parse(localStorage.getItem('sources') || 'null'); if (Array.isArray(saved) && saved.length) chosenSources = saved; } catch {}
+
+function renderSources() {
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  $('sources').innerHTML = '<span class="lbl">Sources</span>' + sourceList.map(s => {
+    const on = chosenSources.includes(s.key);
+    const err = on && sourceHealth[s.key];
+    const sub = !s.available ? 'needs API key' : err ? 'not responding' : '';
+    const tip = !s.available ? s.note : err ? err : s.note;
+    return `<button class="srcopt${err ? ' bad' : ''}" data-key="${esc(s.key)}" aria-pressed="${on}" ${s.available ? '' : 'disabled'} title="${esc(tip || '')}">
+      <span class="box">${tick}</span>${esc(s.name)}${sub ? ` <span class="sub2">${sub}</span>` : ''}</button>`;
+  }).join('');
+}
+
+async function loadSources() {
+  try {
+    const res = await fetch('/api/sources', { cache: 'no-store' });
+    const data = await res.json();
+    if (Array.isArray(data.sources) && data.sources.length) sourceList = data.sources;
+  } catch {}
+  const usable = sourceList.filter(s => s.available).map(s => s.key);
+  chosenSources = chosenSources.filter(k => usable.includes(k));
+  if (!chosenSources.length) chosenSources = usable.slice(0, 1);
+  renderSources();
+}
 const REFRESH_SECONDS = 30;
 
 const $ = id => document.getElementById(id);
@@ -143,7 +185,7 @@ function card(g) {
         <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
       </div>`).join('')}
     <div class="foot">${source}${details ? `<span class="hint">${ICON.up}<span class="mouse">Hover for details</span><span class="touch">Tap for details</span></span>` : ''}</div>
-    ${details ? `<div class="info">
+    ${details ? `<div class="details">
       <h3><span>Match details</span><b>${esc(g.teams.map(t => t.name).join(' v '))}</b></h3>
       ${details}
       <div class="foot">${source}</div>
@@ -263,7 +305,11 @@ async function load() {
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
     render(data.games);
     $('updated').textContent = new Date(data.updatedAt).toLocaleTimeString();
-    if (data.stale) { msg.className = 'info'; msg.textContent = 'The score source is slow right now, so these are the last scores we had. Retrying automatically.'; }
+    sourceHealth = Object.fromEntries((data.sources || []).filter(s => !s.ok).map(s => [s.key, s.error]));
+    renderSources();
+    const down = (data.sources || []).filter(s => !s.ok).map(s => s.name);
+    if (down.length) { msg.className = 'info'; msg.textContent = `${down.join(' and ')} isn't responding right now, so you're seeing matches from your other sources. Retrying automatically.`; }
+    else if (data.stale) { msg.className = 'info'; msg.textContent = 'A score source is slow right now, so these are the last scores we had. Retrying automatically.'; }
     else { msg.className = ''; msg.textContent = ''; }
   } catch (err) {
     msg.className = 'err';
@@ -288,6 +334,19 @@ $('games').addEventListener('click', e => {
 });
 $('games').addEventListener('keydown', e => { if (e.key === 'Escape') document.activeElement?.blur(); });
 
+$('sources').addEventListener('click', e => {
+  const b = e.target.closest('.srcopt');
+  if (!b || b.disabled) return;
+  const k = b.dataset.key;
+  if (chosenSources.includes(k)) {
+    if (chosenSources.length === 1) return;   // keep at least one source on
+    chosenSources = chosenSources.filter(x => x !== k);
+  } else chosenSources = [...chosenSources, k];
+  try { localStorage.setItem('sources', JSON.stringify(chosenSources)); } catch {}
+  renderSources();
+  $('games').innerHTML = '<div class="empty">Loading scores…</div>';
+  load();
+});
 $('formats').addEventListener('click', e => {
   const c = e.target.closest('.chip');
   if (!c) return;
@@ -302,7 +361,7 @@ $('league').addEventListener('change', () => {
   load();
 });
 
-load();
+loadSources().then(load);
 }
 </script>
 </body>

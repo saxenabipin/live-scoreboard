@@ -37,3 +37,20 @@ Local running still works the same: node server.js
 
 ## Match details
 Series, venue and start time come from ESPN. Each venue's local time zone comes from Open-Meteo's place lookup (https://open-meteo.com), which is free and needs no key. If it's unreachable, start times are shown in the viewer's own time.
+
+## Data sources
+Viewers pick their sources at the top of the page (remembered in their browser). Matches reported by more than one source are shown once.
+
+| Source | Key needed | Refreshes |
+|---|---|---|
+| ESPN | No | every 15 s |
+| CricketData.org | Yes, free (100 calls/day) | every 15 min, to stay within the free plan |
+
+To turn on CricketData.org:
+1. Sign up free at https://cricketdata.org and copy your API key.
+2. In Vercel: your project → Settings → Environment Variables → add `CRICKETDATA_API_KEY` with the key.
+3. Redeploy (Deployments → ⋯ → Redeploy), or push any change.
+
+Locally: `CRICKETDATA_API_KEY=your-key node server.js`
+
+To add another source, add an entry to `SOURCES` in `lib/scores.js` with a `url` and a `translate` function that returns the same match shape.
