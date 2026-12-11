@@ -1,0 +1,42 @@
+// Live scoreboard backend: the "helper in the back room".
+// Run with:  node server.js   then open http://localhost:3000
+// Needs Node 18 or newer. No packages to install.
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = process.env.PORT || 3000;
+const { LEAGUES, getScores } = require('./lib/scores');
+
+// ── The web server ──────────────────────────────────────────────────
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  if (url.pathname === '/api/scores') {
+    const key = url.searchParams.get('league') || 'cricket-intl';
+    if (!LEAGUES[key]) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Unknown league' }));
+    }
+    try {
+      const data = await getScores(key);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(data));
+    } catch (err) {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: `Couldn't reach the score source: ${err.message}` }));
+    }
+  }
+
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
+  }
+
+  res.writeHead(404); res.end('Not found');
+});
+
+server.listen(PORT, () => {
+  console.log(`Live scoreboard running → http://localhost:${PORT}`);
+});
