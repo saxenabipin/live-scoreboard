@@ -8,11 +8,21 @@
 <style>
 :root{--bg:#0f1720;--card:#18222e;--line:#263342;--ink:#eef2f6;--mute:#8a9bb0;--live:#ff4d5e;--win:#ffe600}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
 header{padding:24px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
 h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 .sub{color:var(--mute);font-size:14px}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sport{position:relative;display:inline-flex}
+.sport select{appearance:none;-webkit-appearance:none;min-height:52px;padding:0 46px 0 18px;border-radius:12px;border:2px solid var(--win);background:var(--win);color:#111;font-size:19px;font-weight:800;box-shadow:0 6px 22px rgb(255 230 0/.18)}
+.sport select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sport::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:3px solid #111;border-bottom:3px solid #111;transform:rotate(45deg);pointer-events:none}
+.sport select option{background:var(--card);color:var(--ink);font-weight:600}
+#league{min-height:52px;font-weight:700}
+#refresh{min-height:52px}
+@media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.sport{grid-column:1/-1}.sport select{width:100%}}
 select,button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-offset:2px}
 .bar{padding:0 max(5vw,16px) 12px;display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px}
@@ -142,11 +152,10 @@ main{padding:0 max(5vw,16px) 40px}
     <div class="sub">Served by your own backend · refreshes on its own</div>
   </div>
   <div class="controls">
-    <label for="league" class="sub">Cricket</label>
-    <select id="league">
-      <option value="cricket-intl">International</option>
-      <option value="cricket">All series</option>
-    </select>
+    <label class="sport"><span class="sr">Sport</span>
+      <select id="sport" aria-label="Sport"><option value="cricket">Cricket</option></select>
+    </label>
+    <select id="league" aria-label="Competition"><option value="cricket-intl">International</option></select>
     <button id="refresh">Refresh now</button>
   </div>
 </header>
@@ -178,8 +187,11 @@ try { const saved = JSON.parse(localStorage.getItem('sources') || 'null'); if (A
 
 function renderSources() {
   const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
-  $('sources').innerHTML = '<span class="lbl">Sources</span>' + sourceList.map(s => {
-    const on = chosenSources.includes(s.key);
+  const mine = sourceList.filter(s => currentSport().sources.includes(s.key));
+  $('sources').hidden = mine.length < 2;
+  const chosenHere = chosenSources.filter(k => mine.some(s => s.key === k && s.available));
+  $('sources').innerHTML = '<span class="lbl">Sources</span>' + mine.map(s => {
+    const on = chosenHere.length ? chosenHere.includes(s.key) : s.key === mine.find(x => x.available)?.key;
     const err = on && sourceHealth[s.key];
     const sub = !s.available ? 'needs API key' : err ? 'not responding' : '';
     const tip = !s.available ? s.note : err ? err : s.note;
@@ -188,12 +200,32 @@ function renderSources() {
   }).join('');
 }
 
-async function loadSources() {
+// ── Sports and their competitions (from /api/sports), remembered in this browser ──
+let sportList = [{ key: 'cricket', name: 'Cricket', filterLabel: 'Format', sources: ['espn'], competitions: [{ key: 'cricket-intl', name: 'International' }] }];
+const currentSport = () => sportList.find(s => s.key === $('sport').value) || sportList[0];
+const isCricket = () => currentSport().key === 'cricket';
+const unit = () => (['cricket', 'soccer'].includes(currentSport().key) ? 'matches' : 'games');
+const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const saved = k => { try { return localStorage.getItem(k); } catch { return null; } };
+
+function fillCompetitions(preferred) {
+  const sp = currentSport();
+  $('league').innerHTML = sp.competitions.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
+  if (preferred && sp.competitions.some(c => c.key === preferred)) $('league').value = preferred;
+  $('league').hidden = sp.competitions.length < 2;   // nothing to choose
+}
+
+async function loadConfig() {
   try {
-    const res = await fetch('/api/sources', { cache: 'no-store' });
+    const res = await fetch('/api/sports', { cache: 'no-store' });
     const data = await res.json();
+    if (Array.isArray(data.sports) && data.sports.length) sportList = data.sports;
     if (Array.isArray(data.sources) && data.sources.length) sourceList = data.sources;
   } catch {}
+  $('sport').innerHTML = sportList.map(s => `<option value="${esc(s.key)}">${esc(s.name)}</option>`).join('');
+  const sp = saved('sport');
+  if (sp && sportList.some(s => s.key === sp)) $('sport').value = sp;
+  fillCompetitions(saved(`comp:${$('sport').value}`));
   const usable = sourceList.filter(s => s.available).map(s => s.key);
   chosenSources = chosenSources.filter(k => usable.includes(k));
   if (!chosenSources.length) chosenSources = usable.slice(0, 1);
@@ -207,6 +239,12 @@ let lastScores = {};
 let secondsLeft = REFRESH_SECONDS;
 
 // ── 3. THE SCOREBOARD: draw the games ──────────────────────────────────
+// The team ahead in a live number-scored game (not cricket, whose scores are text).
+const lead = g => {
+  if (g.scoreIsText || g.state === 'pre' || g.teams.length !== 2) return -1;
+  const [a, b] = g.teams.map(t => Number(t.score));
+  return Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? 0 : 1) : -1;
+};
 const openCards = new Set();   // cards tapped open on touch screens (kept across refreshes)
 
 function card(g) {
@@ -217,8 +255,8 @@ function card(g) {
   const details = meta(g);
   return `<article class="game${changed ? ' flash' : ''}${openCards.has(g.id) ? ' open' : ''}" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.teams.map(t => t.name).join(' v '))}">
     <div class="status"><span class="l">${label}${g.state === 'in' && g.scorecard ? `<button class="expand" data-id="${esc(g.id)}" aria-label="Open full scorecard" title="Full scorecard">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
-    ${g.teams.map(t => `
-      <div class="team${t.winner ? ' win' : ''}">
+    ${g.teams.map((t, i) => `
+      <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
         ${t.logo ? `<img src="${esc(t.logo)}" alt="">` : '<span></span>'}
         <span class="name">${esc(t.name)}<span class="rec">${esc(t.record)}</span></span>
         <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
@@ -263,7 +301,7 @@ const ICON = {
 
 function meta(g) {
   const rows = [];
-  if (g.series) rows.push(['series', 'Series', `${g.format ? `<span class="fmt">${esc(g.format)}</span>` : ''}${esc(g.series)}`]);
+  if (g.series) rows.push(['series', g.scoreIsText ? 'Series' : 'League', `${g.format && g.format !== g.series ? `<span class="fmt">${esc(g.format)}</span>` : ''}${esc(g.series)}`]);
   if (g.venue?.name) rows.push(['venue', 'Venue', `${esc(g.venue.name)}${g.venue.country && !g.venue.name.includes(g.venue.country) ? `<span class="soft">, ${esc(g.venue.country)}</span>` : ''}`]);
   const lt = localTime(g);
   if (lt) rows.push(['time', g.venue?.tz ? 'Local time at the ground' : 'Start time', lt]);
@@ -292,7 +330,7 @@ function renderFormats(games) {
   const chip = (val, text, n) =>
     `<button class="chip" data-format="${esc(val)}" aria-pressed="${activeFormat === val}">${esc(text)} <span class="n">${n}</span></button>`;
   $('formats').innerHTML = list.length > 1
-    ? '<span class="lbl">Format</span>' + chip('all', 'All formats', games.length) + list.map(f => chip(f, fmtLabel(f), counts[f])).join('')
+    ? `<span class="lbl">${esc(currentSport().filterLabel || 'Filter')}</span>` + chip('all', `All ${(currentSport().filterLabel || 'filter').toLowerCase()}s`, games.length) + list.map(f => chip(f, fmtLabel(f), counts[f])).join('')
     : '';   // only one format on: nothing to filter
 }
 
@@ -308,10 +346,11 @@ function render(allGames) {
 
   const list = activeTab === 'live' ? live : upcoming;
   const intl = $('league').value === 'cricket-intl';
+  const tip = intl ? ' Try “All series” for domestic games.' : !current.length ? ' The season may be on a break.' : '';
   const fmtNote = activeFormat === 'all' ? '' : ` ${fmtLabel(activeFormat)}`;
   const empty = activeTab === 'live'
-    ? `No${fmtNote} matches live right now${upcoming.length ? ` — ${upcoming.length} upcoming in the Upcoming tab` : ''}.${intl ? ' Try “All series” for domestic games.' : ''}`
-    : `No upcoming${fmtNote} matches on the schedule.${intl ? ' Try “All series” for domestic games.' : ''}`;
+    ? `No${fmtNote} ${unit()} live right now${upcoming.length ? ` — ${upcoming.length} upcoming in the Upcoming tab` : ''}.${tip}`
+    : `No upcoming${fmtNote} ${unit()} on the schedule.${tip}`;
   $('games').setAttribute('aria-labelledby', `tab-${activeTab}`);
   $('games').innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">${empty}</div>`;
 
@@ -340,8 +379,10 @@ document.querySelectorAll('.tab').forEach(t => {
 async function load() {
   const msg = $('msg');
   try {
-    const res = await fetch(API($('league').value), { cache: 'no-store' });
+    const asked = $('league').value;
+    const res = await fetch(API(asked), { cache: 'no-store' });
     const data = await res.json().catch(() => ({}));
+    if (asked !== $('league').value) return;   // the viewer switched while this was loading
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
     render(data.games);
     $('updated').textContent = new Date(data.updatedAt).toLocaleTimeString();
@@ -379,8 +420,9 @@ $('sources').addEventListener('click', e => {
   const b = e.target.closest('.srcopt');
   if (!b || b.disabled) return;
   const k = b.dataset.key;
+  const here = chosenSources.filter(x => currentSport().sources.includes(x));
   if (chosenSources.includes(k)) {
-    if (chosenSources.length === 1) return;   // keep at least one source on
+    if (here.length <= 1) return;   // keep at least one source on for this sport
     chosenSources = chosenSources.filter(x => x !== k);
   } else chosenSources = [...chosenSources, k];
   try { localStorage.setItem('sources', JSON.stringify(chosenSources)); } catch {}
@@ -508,14 +550,25 @@ document.addEventListener('keydown', e => {
 });
 
 $('refresh').addEventListener('click', load);
-$('league').addEventListener('change', () => {
-  lastScores = {};
-  activeFormat = 'all';
+function restart() {
+  lastScores = {}; lastGames = []; activeFormat = 'all'; openCards.clear(); sourceHealth = {};
+  $('msg').className = ''; $('msg').textContent = '';
+  $('n-live').textContent = '0'; $('n-upcoming').textContent = '0'; $('formats').innerHTML = '';
   $('games').innerHTML = '<div class="empty">Loading scores…</div>';
   load();
+}
+$('sport').addEventListener('change', () => {
+  save('sport', $('sport').value);
+  fillCompetitions(saved(`comp:${$('sport').value}`));
+  renderSources();
+  restart();
+});
+$('league').addEventListener('change', () => {
+  save(`comp:${$('sport').value}`, $('league').value);
+  restart();
 });
 
-loadSources().then(load);
+loadConfig().then(load);
 }
 </script>
 </body>

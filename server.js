@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const { LEAGUES, getScores, listSources, getScorecard } = require('./lib/scores');
+const { LEAGUES, getScores, listSources, listSports, getScorecard } = require('./lib/scores');
 
 // ── The web server ──────────────────────────────────────────────────
 const server = http.createServer(async (req, res) => {
@@ -25,6 +25,11 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === '/api/sports') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ sports: listSports(), sources: listSources() }));
+  }
+
   if (url.pathname === '/api/sources') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ sources: listSources() }));
@@ -34,7 +39,7 @@ const server = http.createServer(async (req, res) => {
     const key = url.searchParams.get('league') || 'cricket-intl';
     if (!LEAGUES[key]) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Unknown league' }));
+      return res.end(JSON.stringify({ error: 'Unknown competition' }));
     }
     try {
       const sources = (url.searchParams.get('sources') || 'espn').split(',').filter(Boolean);

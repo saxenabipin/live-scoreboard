@@ -1,5 +1,7 @@
 # Live scoreboard
 
+Cricket, soccer, basketball, American football, baseball and ice hockey, picked from the drop-down at the top.
+
 A small live sports scoreboard: a Node backend fetches, translates and caches scores; the page shows them and refreshes every 30 seconds.
 
 ## Run it
@@ -57,3 +59,6 @@ To add another source, add an entry to `SOURCES` in `lib/scores.js` with a `url`
 
 ## Full scorecard
 Live ESPN matches have an expand button next to LIVE. It opens the full scorecard (batting, bowling, extras, fall of wickets for each innings), served by `/api/match` from ESPN's match summary and refreshed with the page. CricketData.org matches don't have it, because each scorecard would use one of the 100 daily calls.
+
+## Sports
+Sports and their competitions are listed in `SPORTS` in `lib/scores.js`. Each competition names the ESPN feeds it combines (for example "Top leagues" = Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, MLS). To add a league, add its ESPN path to a competition. Cricket also has CricketData.org and the full scorecard; other sports use ESPN only.

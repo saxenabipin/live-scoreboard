@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   if (!LEAGUES[league]) {
     res.statusCode = 400;
-    return res.end(JSON.stringify({ error: 'Unknown league' }));
+    return res.end(JSON.stringify({ error: 'Unknown competition' }));
   }
   try {
     const data = await getScores(league, sources);
