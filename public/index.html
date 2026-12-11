@@ -20,9 +20,16 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-o
 #msg{margin:0 max(5vw,16px) 12px;padding:12px 16px;border-radius:10px;display:none}
 #msg.err{display:block;background:#3a1a20;color:#ffc2c8}
 #msg.info{display:block;background:var(--card);color:var(--mute)}
-main{padding:0 max(5vw,16px) 40px;display:grid;gap:28px}
-.group h2{margin:0 0 12px;font-size:20px;font-weight:800;display:flex;align-items:center;gap:10px}
-.group h2 .count{font-size:13px;font-weight:700;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+main{padding:0 max(5vw,16px) 40px}
+.tabs{margin:4px max(5vw,16px) 18px;display:flex;gap:6px;padding:5px;background:var(--card);border:1px solid var(--line);border-radius:14px;width:fit-content;max-width:100%}
+.tab{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px;font-weight:800}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--live)}
+.tab[aria-selected=true] .dot{animation:pulse 1.2s infinite}
+.tab .count{font-size:13px;font-weight:800;border-radius:999px;padding:1px 9px;background:var(--line);color:var(--ink)}
+.tab[aria-selected=true] .count{background:var(--bg);color:var(--ink)}
+@media(max-width:600px){.tabs{width:auto;display:grid;grid-template-columns:1fr 1fr}.tab{justify-content:center;padding:0 10px;font-size:17px}}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
 .game{display:flex;flex-direction:column}
 .game>.team:last-of-type{margin-bottom:12px}
@@ -70,10 +77,13 @@ main{padding:0 max(5vw,16px) 40px;display:grid;gap:28px}
 <div class="bar">
   <span>Last updated: <b id="updated">—</b></span>
   <span>Next check in: <b id="countdown">—</b></span>
-  <span>Live games: <b id="liveCount">0</b></span>
 </div>
 <div id="msg"></div>
-<main id="games"><div class="empty">Loading scores…</div></main>
+<div class="tabs" role="tablist" aria-label="Matches">
+  <button class="tab" role="tab" id="tab-live" aria-controls="games" aria-selected="true" data-tab="live"><span class="dot"></span>Live <span class="count" id="n-live">0</span></button>
+  <button class="tab" role="tab" id="tab-upcoming" aria-controls="games" aria-selected="false" tabindex="-1" data-tab="upcoming">Upcoming <span class="count" id="n-upcoming">0</span></button>
+</div>
+<main id="games" role="tabpanel"><div class="empty">Loading scores…</div></main>
 
 <script>
 {
@@ -105,33 +115,45 @@ function card(g) {
   </article>`;
 }
 
-// Two groups: matches being played now, and matches not started yet.
-function group(title, list, emptyText) {
-  return `<section class="group">
-    <h2>${title} <span class="count">${list.length}</span></h2>
-    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">${emptyText}</div>`}
-  </section>`;
-}
+// Two tabs: matches being played now, and matches not started yet. Live opens first.
+let activeTab = 'live';
+let lastGames = [];
 
 function render(games) {
+  lastGames = games;
   const live = games.filter(g => g.state === 'in');
   const upcoming = games.filter(g => g.state === 'pre');
-  $('liveCount').textContent = live.length;
-  const intl = $('league').value === 'cricket-intl';
+  $('n-live').textContent = live.length;
+  $('n-upcoming').textContent = upcoming.length;
 
-  if (!live.length && !upcoming.length) {
-    $('games').innerHTML = `<div class="empty">${intl
-      ? 'No international matches live or coming up right now. Try “All series” for domestic games.'
-      : 'No matches live or coming up right now.'}</div>`;
-  } else {
-    $('games').innerHTML =
-      group('Live matches', live, 'Nothing live right now. Scores appear here the moment a match starts.') +
-      group('Upcoming matches', upcoming, 'No upcoming matches on the schedule.');
-  }
+  const list = activeTab === 'live' ? live : upcoming;
+  const intl = $('league').value === 'cricket-intl';
+  const empty = activeTab === 'live'
+    ? `Nothing live right now${upcoming.length ? ` — ${upcoming.length} upcoming match${upcoming.length > 1 ? 'es' : ''} in the Upcoming tab` : ''}.${intl ? ' Try “All series” for domestic games.' : ''}`
+    : `No upcoming matches on the schedule.${intl ? ' Try “All series” for domestic games.' : ''}`;
+  $('games').setAttribute('aria-labelledby', `tab-${activeTab}`);
+  $('games').innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">${empty}</div>`;
 
   games.forEach(g => lastScores[g.id] = g.teams.map(t => t.score).join('|'));
   setTimeout(() => document.querySelectorAll('.flash').forEach(el => el.classList.remove('flash')), 2500);
 }
+
+function selectTab(name, focus) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = t.dataset.tab === name;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+  });
+  render(lastGames);
+}
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => selectTab(t.dataset.tab));
+  t.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') selectTab(activeTab === 'live' ? 'upcoming' : 'live', true);
+  });
+});
 
 // ── 4. THE LOOP: fetch → translate → draw, with error handling ─────────
 async function load() {
