@@ -24,7 +24,9 @@
 :root[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--card:#ffffff;--raise:#ffffff;--head:#f5f7fa;--line:#e1e6ed;--line2:#c6cfdb;--line3:#aeb9c7;--ink:#0f1720;--mute:#5a6a7e;--live:#e11d48;--win:#ffd60a;--accent:#8a6a00;--up:#15803d;--down:#dc2626;--bad:#dc2626;--errbg:#fde8ea;--errink:#9f1239;--scrim:rgb(15 23 32/.42);--shadow-lg:rgb(15 23 32/.2);--shadow-logo:rgb(15 23 32/.16)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding-bottom:40px}
+/* Copyright fine print: pinned to the bottom of the window in every view; overlays sit above it */
+.fine{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;padding:8px max(5vw,16px) calc(8px + env(safe-area-inset-bottom));font-size:12px;line-height:1.4;text-align:center;color:var(--mute);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
 header{position:relative;padding:24px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
 h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 .brand{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
@@ -365,6 +367,7 @@ body.globe-on .tabs,body.globe-on #games{display:none}
     <p id="gnote" class="gv-note"></p>
   </aside>
 </section>
+<footer class="fine">Copyright 2026 Bipin Saxena. All rights reserved.</footer>
 <div class="sc" id="sc" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sc-title" id="sheet"></div></div>
 
 <script>
