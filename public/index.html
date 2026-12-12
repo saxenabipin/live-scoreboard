@@ -97,8 +97,10 @@ main{padding:0 max(5vw,16px) 40px}
 .tbl tfoot td{border-bottom:0;padding-top:11px}
 .tbl tfoot .tot{font-size:16px;font-weight:800}
 .sec{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 2px}
-.fow{font-size:13px;line-height:1.7;color:var(--mute)}
-.fow b{color:var(--ink);font-weight:600}
+.fowt th:first-child,.fowt td:first-child{width:auto;padding-left:0;text-align:left;color:var(--mute);font-weight:700}
+.fowt th:nth-child(2),.fowt td:nth-child(2){text-align:right}
+.fowt th:nth-child(3),.fowt td.bt{text-align:left;width:100%;white-space:normal;padding-left:16px}
+.fowt td.bt{font-weight:600}
 .sc-msg{padding:30px 20px;color:var(--mute);text-align:center}
 @media(max-width:600px){.sc{padding:0;place-items:end stretch}.sheet{max-height:92vh;border-radius:18px 18px 0 0}.sh-body{padding:14px 14px 22px}.sh-head{padding:14px 14px 0}.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 5px}.tbl .hide-sm{display:none}}
 .cta{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border-radius:12px;border:2px solid var(--win);background:transparent;color:var(--win);font-size:16px;font-weight:800}
@@ -518,13 +520,17 @@ function renderScorecard() {
     $('sheet').innerHTML = scHead(title, esc(d.status || g.detail)) + '</div><div class="sc-msg">No innings yet.</div>';
     return;
   }
-  if (scInnings === null || !inns.some(i => i.period === scInnings)) {
-    scInnings = (inns.find(i => i.current) || inns[inns.length - 1]).period;
+  if (scInnings === null || !inns.some(i => i.key === scInnings)) {
+    scInnings = (inns.find(i => i.current) || inns[inns.length - 1]).key;
   }
-  const inn = inns.find(i => i.period === scInnings);
+  const inn = inns.find(i => i.key === scInnings);
   const sub = `${g.series ? `<b>${esc(g.series)}</b> · ` : ''}${esc(d.status || g.detail)}`;
-  const tabs = `<div class="itabs" role="tablist" aria-label="Innings">${inns.map(i =>
-    `<button class="itab" role="tab" data-p="${i.period}" aria-selected="${i.period === scInnings}">${esc(i.team)}${inns.filter(x => x.team === i.team).length > 1 ? ` ${ordinal(inns.filter(x => x.team === i.team).indexOf(i) + 1)}` : ''}<b>${esc(shortScore(i))}</b></button>`).join('')}</div>`;
+  // Innings: tabs on wider screens, a drop-down on phones (no sideways scrolling).
+  const innLabel = i => `${i.team} ${ordinal(i.n || 1)}`;
+  const tabs = `<div class="itabs lg-tabs" role="tablist" aria-label="Innings">${inns.map(i =>
+    `<button class="itab" role="tab" data-i="${esc(i.key)}" aria-selected="${i.key === scInnings}">${esc(innLabel(i))}<b>${esc(shortScore(i))}</b></button>`).join('')}</div>
+    <label class="lg-pick"><span class="sr">Innings</span><select id="inn-pick">${inns.map(i =>
+    `<option value="${esc(i.key)}"${i.key === scInnings ? ' selected' : ''}>${esc(innLabel(i))} · ${esc(shortScore(i))}${i.current ? ' (batting)' : ''}</option>`).join('')}</select></label>`;
 
   const bat = inn.batting.length ? `<div><p class="sec">Batting</p><table class="tbl">
     <thead><tr><th>Batter</th><th>R</th><th>B</th><th class="hide-sm">4s</th><th class="hide-sm">6s</th><th>SR</th></tr></thead>
@@ -539,12 +545,14 @@ function renderScorecard() {
     <tbody>${inn.bowling.map(p => `<tr class="${p.current ? 'now' : ''}"><td><span class="who">${esc(p.name)}</span>${p.wd || p.nb ? `<span class="how">${[p.wd && p.wd !== '0' ? `${esc(p.wd)} wd` : '', p.nb && p.nb !== '0' ? `${esc(p.nb)} nb` : ''].filter(Boolean).join(', ')}</span>` : ''}</td>
       <td>${esc(p.o)}</td><td class="hide-sm">${esc(p.m)}</td><td>${esc(p.r)}</td><td class="big">${esc(p.w)}</td><td>${esc(p.econ)}</td></tr>`).join('')}</tbody></table></div>` : '';
 
-  const fow = inn.fow.length ? `<div><p class="sec">Fall of wickets</p><div class="fow">${inn.fow.map(f =>
-    `<b>${esc(f.runs)}-${esc(f.n)}</b> (${esc(f.name)}${f.over ? `, ${esc(f.over)} ov` : ''})`).join(' · ')}</div></div>` : '';
+  const fow = inn.fow.length ? `<div><p class="sec">Fall of wickets</p><table class="tbl fowt">
+    <thead><tr><th>Wkt</th><th>Score</th><th>Batter</th><th>Over</th></tr></thead>
+    <tbody>${inn.fow.map(f => `<tr><td class="wk">${esc(f.n)}</td><td class="big">${esc(f.runs)}-${esc(f.n)}</td><td class="bt">${esc(f.name)}</td><td>${esc(f.over)}</td></tr>`).join('')}</tbody>
+  </table></div>` : '';
 
   const scroll = $('sheet').scrollTop;
   const a = document.activeElement;
-  const refocus = a?.classList?.contains('itab') ? `.itab[data-p="${a.dataset.p}"]` : (a?.id === 'sc-close' || !$('sheet').contains(a)) ? '#sc-close' : null;
+  const refocus = a?.id === 'inn-pick' ? '#inn-pick' : a?.dataset?.i ? `.itab[data-i="${CSS.escape(a.dataset.i)}"]` : (a?.id === 'sc-close' || !$('sheet').contains(a)) ? '#sc-close' : null;
   $('sheet').innerHTML = scHead(title, sub) + tabs + '</div>' + `<div class="sh-body">${bat}${bowl}${fow}</div>`;
   $('sheet').scrollTop = scroll;
   if (refocus && !$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
@@ -671,12 +679,13 @@ $('games').addEventListener('click', e => {
 }, true);
 $('sc').addEventListener('change', e => {
   if (e.target.id === 'lg-pick') { stTable = e.target.value; renderStandings(); }
+  if (e.target.id === 'inn-pick') { scInnings = e.target.value; renderScorecard(); }
 });
 $('sc').addEventListener('click', e => {
   if (e.target === $('sc') || e.target.closest('#sc-close')) closeScorecard();
   const t = e.target.closest('.itab');
   if (t && t.dataset.t) { stTable = t.dataset.t; renderStandings(); }
-  else if (t) { scInnings = Number(t.dataset.p); renderScorecard(); }
+  else if (t && t.dataset.i) { scInnings = t.dataset.i; renderScorecard(); }
 });
 document.addEventListener('keydown', e => {
   if ($('sc').hidden) return;
