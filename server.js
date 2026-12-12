@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const { LEAGUES, getScores, listSources, listSports, getScorecard, getStandings } = require('./lib/scores');
+const { LEAGUES, getScores, listSources, listSports, getScorecard, getStandings, getGameDetails } = require('./lib/scores');
 
 // ── The web server ──────────────────────────────────────────────────
 const server = http.createServer(async (req, res) => {
@@ -22,6 +22,18 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(502, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ error: `Couldn't load the scorecard: ${err.message}` }));
+    }
+  }
+
+  if (url.pathname === '/api/game') {
+    try {
+      const q = url.searchParams;
+      const game = await getGameDetails(q.get('sport') || '', q.get('league') || '', q.get('event') || '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(game));
+    } catch (err) {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: `Couldn't load the match details: ${err.message}` }));
     }
   }
 

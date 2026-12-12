@@ -73,3 +73,6 @@ Every league always shows its **current or latest** table, worked out at the tim
 - Cricket leagues ESPN has no table for (e.g. the IPL between seasons): the table comes from CricketData.org when its key is set; otherwise an off-season panel shows the next season's dates.
 
 Cricket lists the series being played now plus pinned leagues (`SPORTS.cricket.pinned`): the IPL, Big Bash, PSL, CPL, SA20 and The Hundred (the name-only ones need the CricketData.org key). CricketData live scores refresh every 20 minutes and each points table at most twice a day, to stay within the free plan's 100 calls a day. College leagues aren't included.
+
+## Match details (all sports)
+Every live card has an expand button next to LIVE. Cricket opens the full scorecard (`/api/match`). Other sports open match details (`/api/game?sport=…&league=…&event=…`, from ESPN's game summary): Summary (score by half/quarter/period/inning, key moments or scoring plays, top performers, venue, attendance, officials), Team stats side by side, and a Box score (basketball, football, hockey, baseball) or Line-ups (soccer). Sections are tabs on wider screens and a drop-down on phones.

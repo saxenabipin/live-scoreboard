@@ -148,6 +148,53 @@ main{padding:0 max(5vw,16px) 40px}
 .offs .soft{color:var(--mute);font-size:13px}
 .via{margin:0;font-size:12px;color:var(--mute)}
 .offnote{font-size:13px;font-weight:700;color:var(--mute);padding:8px 12px;border-radius:10px;background:rgb(255 255 255/.04);border:1px solid var(--line);width:fit-content}
+.gm-score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;padding:6px 0 4px}
+.gm-team{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;line-height:1.2}
+.gm-team.r{flex-direction:row-reverse;text-align:right}
+.gm-team .mk,.gm-team .mono{width:40px;height:40px}
+.gm-num{font-size:clamp(30px,6vw,42px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gm-num i{font-style:normal;color:var(--mute);margin:0 10px}
+.lsc th,.lsc td{text-align:center}
+.lsc th:first-child,.lsc td:first-child{text-align:left;width:auto;padding-left:12px}
+.lsc .x{border-left:1px solid var(--line)}
+.moments{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.moments li{display:grid;grid-template-columns:54px 26px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;font-size:14px}
+.moments li:nth-child(odd){background:rgb(255 255 255/.03)}
+.moments .clk{font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.moments .ic{display:grid;place-items:center;color:var(--ink)}
+.moments .ic svg{width:18px;height:18px}
+.moments .k-sub .ic{color:var(--mute)}
+.cardi{display:block;width:11px;height:15px;border-radius:2px}
+.cardi.y{background:#ffd60a}.cardi.r{background:#ff3b30}
+.dot2{display:block;width:8px;height:8px;border-radius:50%;background:var(--win)}
+.moments .tx{line-height:1.35}
+.moments .tx b{color:var(--win);margin-left:4px}
+.moments .tm{font-size:11px;font-weight:800;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+.moments .k-goal .tx,.moments .k-own-goal .tx{font-weight:700}
+.ldr{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ldr-t{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ldr-t h4{margin:0 0 8px;font-size:14px}
+.ldr-r{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:5px 0;font-size:14px}
+.ldr-r .k2{font-size:12px;color:var(--mute);min-width:64px}
+.ldr-r b{font-size:16px;color:var(--win)}
+.gm-info{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:13px}
+.gm-info dt{color:var(--mute)}.gm-info dd{margin:0}
+.cmp{display:grid;gap:4px}
+.cmp-h{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--mute);padding:0 2px 6px}
+.cmp-r{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:9px 2px 7px;border-bottom:1px solid rgb(255 255 255/.05);font-variant-numeric:tabular-nums}
+.cmp-r b:last-of-type{text-align:right}
+.cmp-r .lbl2{font-size:13px;color:var(--mute);text-align:center}
+.cmp-r .cbar{grid-column:1/-1;height:5px;border-radius:999px;background:#3a4a5d;overflow:hidden}
+.cmp-r .cbar i{display:block;height:100%;background:var(--win)}
+.boxt th:first-child,.boxt td:first-child{min-width:150px}
+.lu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.lu h3{margin:0 0 8px;font-size:15px}
+.lu-list{list-style:none;margin:0 0 10px;padding:0}
+.lu-list li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid rgb(255 255 255/.05);font-size:14px}
+.lu-list .no{font-weight:800;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.lu-list .ps{font-size:12px;color:var(--mute)}
+.lu-list .off2{color:var(--mute);font-size:12px}
+@media(max-width:600px){.gm-team{font-size:14px;flex-direction:column;text-align:center}.gm-team.r{flex-direction:column;text-align:center}.moments li{grid-template-columns:44px 22px 1fr;font-size:13px}.moments .tm{display:none}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
@@ -316,7 +363,7 @@ function card(g) {
   const source = g.source ? `<a class="src" href="${esc(g.source.url)}" data-url="${esc(g.source.url)}" target="_blank" rel="noopener">Source: ${esc(g.source.name)}</a>` : '<span></span>';
   const details = meta(g);
   return `<article class="game${changed ? ' flash' : ''}${openCards.has(g.id) ? ' open' : ''}" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.teams.map(t => t.name).join(' v '))}">
-    <div class="status"><span class="l">${label}${g.state === 'in' && g.scorecard ? `<button class="expand" data-id="${esc(g.id)}" aria-label="Open full scorecard" title="Full scorecard">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
+    <div class="status"><span class="l">${label}${g.state === 'in' && (g.scorecard || g.details) ? `<button class="expand" data-id="${esc(g.id)}" aria-label="${g.scorecard ? 'Open full scorecard' : 'Open match details'}" title="${g.scorecard ? 'Full scorecard' : 'Match details'}">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
     ${g.teams.map((t, i) => `
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
         ${mark(t)}
@@ -507,6 +554,7 @@ function scHead(title, sub) {
 }
 
 function renderScorecard() {
+  if (scGame?.details && !scGame.scorecard) return renderGame();
   const g = scGame, d = scData;
   const title = esc(g.teams.map(t => t.name).join(' v '));
   if (!d || d.error) {
@@ -560,8 +608,96 @@ function renderScorecard() {
 const shortScore = i => i.runs !== '' ? (i.wickets === '10' || i.wickets === '' ? i.runs : `${i.runs}/${i.wickets}`) : i.score;
 const ordinal = n => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'} inns`;
 
+// ── Match details overlay for soccer, basketball, football, baseball, hockey ──
+let gmTab = 'summary';
+const BALL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10z" fill="currentColor"/><path d="M12 7V3M16 10l4-1.5M14.5 14.5l2.5 3.5M9.5 14.5 7 18M8 10 4 8.5"/></svg>';
+const MOMENT_ICON = {
+  goal: BALL, 'own goal': BALL,
+  yellow: '<i class="cardi y"></i>', red: '<i class="cardi r"></i>',
+  sub: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg>',
+  score: '<i class="dot2"></i>', other: '<i class="dot2"></i>',
+};
+
+function renderGame() {
+  const g = scGame, d = scData;
+  const names = g.teams.map(t => t.name);
+  const head = sub => `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">${esc(names.join(' v '))}</h2>${sub ? `<div class="sh-sub">${sub}</div>` : ''}</div>
+    <button class="close" id="sc-close" aria-label="Close match details">${ICON.close}</button></div>`;
+  if (!d || d.error) { $('sheet').innerHTML = head(esc(g.series || '')) + '</div>' + `<div class="sc-msg">${d ? esc(d.error) : 'Loading match details…'}</div>`; return; }
+
+  const T = d.teams.length === 2 ? d.teams : g.teams;
+  const sections = [
+    ['summary', 'Summary', true],
+    ['stats', 'Team stats', d.teamStats.length > 0],
+    ['box', 'Box score', d.box.length > 0],
+    ['lineups', 'Line-ups', d.lineups.length > 0],
+  ].filter(x => x[2]);
+  if (!sections.some(x => x[0] === gmTab)) gmTab = 'summary';
+  const tabs = sections.length > 1 ? `<div class="itabs lg-tabs" role="tablist" aria-label="Sections">${sections.map(([k, l]) =>
+    `<button class="itab" role="tab" data-g="${k}" aria-selected="${k === gmTab}">${l}</button>`).join('')}</div>
+    <label class="lg-pick"><span class="sr">Section</span><select id="gm-pick">${sections.map(([k, l]) => `<option value="${k}"${k === gmTab ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : '';
+
+  // Big scoreline
+  const scoreline = `<div class="gm-score">${T.map((t, i) => `<div class="gm-team${i ? ' r' : ''}">${mark({ ...t, national: false })}<span>${esc(t.name)}</span></div>`).join(`<div class="gm-num">${esc(T[0]?.score ?? '')}<i>–</i>${esc(T[1]?.score ?? '')}</div>`)}</div>`;
+
+  let body = '';
+  if (gmTab === 'summary') {
+    const ls = d.lineScore;
+    const line = ls ? `<div><p class="sec">Score by ${d.sport === 'soccer' ? 'half' : d.sport === 'baseball' ? 'inning' : 'period'}</p><div class="st-wrap"><table class="tbl lsc">
+      <thead><tr><th></th>${ls.periods.map(p => `<th>${esc(p)}</th>`).join('')}${ls.extra.map(x => `<th class="x">${esc(x)}</th>`).join('')}</tr></thead>
+      <tbody>${ls.rows.map((r, i) => `<tr><td class="who">${esc(T[i]?.abbr || T[i]?.name || '')}</td>${r.vals.map(v => `<td>${esc(v)}</td>`).join('')}${r.extra.map(v => `<td class="x big">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></div>` : '';
+    const moments = d.moments.length ? `<div><p class="sec">${d.sport === 'soccer' ? 'Key moments' : 'Scoring'}</p><ol class="moments">${d.moments.slice(-25).map(m =>
+      `<li class="m-${m.side === 1 ? 'r' : 'l'} k-${esc(m.kind.replace(' ', '-'))}"><span class="clk">${esc(m.clock)}</span><span class="ic" aria-hidden="true">${MOMENT_ICON[m.kind] || '•'}</span><span class="tx">${esc(m.text)}${m.score ? ` <b>${esc(m.score)}</b>` : ''}</span><span class="tm">${esc(T[m.side]?.abbr || '')}</span></li>`).join('')}</ol></div>` : '';
+    const leaders = d.leaders.length ? `<div><p class="sec">Top performers</p><div class="ldr">${d.leaders.map(t => `<div class="ldr-t"><h4>${esc(T[t.side]?.name || '')}</h4>${t.cats.map(c =>
+      `<div class="ldr-r"><span class="k2">${esc(c.cat)}</span><span class="nm">${esc(c.name)}</span><b>${esc(c.value)}</b></div>`).join('')}</div>`).join('')}</div></div>` : '';
+    const inf = d.info, rows = [['Venue', inf.venue], ['Attendance', inf.attendance], ['Officials', inf.officials]].filter(r => r[1]);
+    const info = rows.length ? `<dl class="gm-info">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '';
+    body = line + moments + leaders + info || '<div class="sc-msg">No details yet. They appear once play is under way.</div>';
+  } else if (gmTab === 'stats') {
+    body = `<div class="cmp"><div class="cmp-h"><span>${esc(T[0]?.abbr || T[0]?.name)}</span><span>${esc(T[1]?.abbr || T[1]?.name)}</span></div>${d.teamStats.map(r => {
+      const a = parseFloat(r.vals[0]), b = parseFloat(r.vals[1]);
+      const pct = Number.isFinite(a) && Number.isFinite(b) && a + b > 0 && !/-/.test(r.vals[0]) ? Math.round(a / (a + b) * 100) : null;
+      return `<div class="cmp-r"><b>${esc(r.vals[0])}</b><span class="lbl2">${esc(r.label)}</span><b>${esc(r.vals[1])}</b>
+        ${pct !== null ? `<div class="cbar" aria-hidden="true"><i style="width:${pct}%"></i></div>` : ''}</div>`;
+    }).join('')}</div>`;
+  } else if (gmTab === 'box') {
+    body = d.box.map(t => `<section class="st-group"><h3>${esc(T[t.side]?.name || t.team)}</h3>${t.groups.map(gr => `<div>${t.groups.length > 1 || gr.name ? `<p class="sec">${esc(gr.name)}</p>` : ''}<div class="st-wrap"><table class="tbl boxt">
+      <thead><tr><th>Player</th>${gr.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${gr.rows.map(r => `<tr><td><span class="who">${esc(r.name)}</span>${r.pos ? ` <span class="how" style="display:inline">${esc(r.pos)}</span>` : ''}</td>${r.stats.map((v, i) => `<td class="${i === gr.cols.findIndex(c => /^(PTS|G|R|YDS)$/i.test(c)) ? 'big' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></div>`).join('')}</section>`).join('');
+  } else if (gmTab === 'lineups') {
+    body = `<div class="lu">${d.lineups.map(l => `<section><h3>${esc(T[l.side]?.name || '')}${l.formation ? ` <span class="how" style="display:inline">${esc(l.formation)}</span>` : ''}</h3>
+      <ol class="lu-list">${l.starters.map(p => `<li><span class="no">${esc(p.no)}</span><span class="nm">${esc(p.name)}${p.off ? ' <span class="off2" title="Substituted">⇄</span>' : ''}</span><span class="ps">${esc(p.pos)}</span></li>`).join('')}</ol>
+      ${l.subs.length ? `<p class="sec">Came on</p><ol class="lu-list">${l.subs.map(p => `<li><span class="no">${esc(p.no)}</span><span class="nm">${esc(p.name)}</span><span class="ps">${esc(p.pos)}</span></li>`).join('')}</ol>` : ''}
+    </section>`).join('')}</div>`;
+  }
+
+  const scroll = $('sheet').scrollTop;
+  const a = document.activeElement;
+  const refocus = a?.id === 'gm-pick' ? '#gm-pick' : a?.dataset?.g ? `.itab[data-g="${a.dataset.g}"]` : (a?.id === 'sc-close' || !$('sheet').contains(a)) ? '#sc-close' : null;
+  $('sheet').innerHTML = head(`${g.series ? `<b>${esc(g.series)}</b> · ` : ''}${esc(d.status || g.detail)}`) + tabs + '</div>' + `<div class="sh-body">${gmTab === 'summary' ? scoreline : ''}${body}</div>`;
+  $('sheet').scrollTop = renderGame.lastTab === gmTab ? scroll : 0;   // a new section starts at the top
+  renderGame.lastTab = gmTab;
+  if (refocus && !$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
+}
+
+async function fetchGame() {
+  const g = scGame, s = g.details;
+  try {
+    const res = await fetch(`/api/game?sport=${encodeURIComponent(s.sport)}&league=${encodeURIComponent(s.league)}&event=${encodeURIComponent(s.event)}`, { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    if (scGame !== g) return;
+    scData = res.ok ? d : (scData && !scData.error ? scData : { error: d.error || `Server error ${res.status}` });
+  } catch (err) {
+    if (scGame === g) scData = scData && !scData.error ? scData : { error: `Couldn't load the match details (${err.message}).` };
+  }
+  if (scGame === g) renderGame();
+}
+
 async function fetchScorecard() {
   const g = scGame;
+  if (g?.details && !g.scorecard) return fetchGame();
   if (!g?.scorecard) return;
   const s = g.scorecard;
   try {
@@ -651,7 +787,7 @@ async function openStandings(from) {
 
 function openScorecard(g, from) {
   stSport = null;
-  scGame = g; scData = null; scInnings = null; scReturn = from;
+  scGame = g; scData = null; scInnings = null; scReturn = from; gmTab = 'summary';
   renderScorecard();
   $('sc').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -680,11 +816,13 @@ $('games').addEventListener('click', e => {
 $('sc').addEventListener('change', e => {
   if (e.target.id === 'lg-pick') { stTable = e.target.value; renderStandings(); }
   if (e.target.id === 'inn-pick') { scInnings = e.target.value; renderScorecard(); }
+  if (e.target.id === 'gm-pick') { gmTab = e.target.value; renderGame(); }
 });
 $('sc').addEventListener('click', e => {
   if (e.target === $('sc') || e.target.closest('#sc-close')) closeScorecard();
   const t = e.target.closest('.itab');
-  if (t && t.dataset.t) { stTable = t.dataset.t; renderStandings(); }
+  if (t && t.dataset.g) { gmTab = t.dataset.g; renderGame(); }
+  else if (t && t.dataset.t) { stTable = t.dataset.t; renderStandings(); }
   else if (t && t.dataset.i) { scInnings = t.dataset.i; renderScorecard(); }
 });
 document.addEventListener('keydown', e => {
