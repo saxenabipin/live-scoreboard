@@ -47,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-o
 #msg.info{display:block;background:var(--card);color:var(--mute)}
 main{padding:0 max(5vw,16px) 40px}
 .sources{margin:2px max(5vw,16px) 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.sources .lbl,.formats .lbl{flex:none;width:58px;font-size:13px;color:var(--mute)}
+.sources .lbl,.formats .lbl{flex:none;min-width:58px;font-size:13px;color:var(--mute)}
 .srcopt{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 13px 0 9px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:14px;font-weight:700}
 .srcopt .box{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--mute);display:grid;place-items:center}
 .srcopt .box svg{width:12px;height:12px;opacity:0}
@@ -149,6 +149,7 @@ main{padding:0 max(5vw,16px) 40px}
 .st .tmc{display:flex;align-items:center;gap:10px;min-width:150px}
 .st .tmn{font-weight:700;white-space:normal;line-height:1.25}
 .st td.key{font-weight:800;color:var(--ink)}
+.st td.up{color:#4ade80;font-weight:700}.st td.down{color:#ff6b78;font-weight:700}.st td.same{color:var(--mute)}
 .st tr.live td{background:rgb(255 77 94/.07)}
 .st .lv{margin-left:6px;font-size:10px;font-weight:800;color:var(--live)}
 .lg-pick{display:none;position:relative;margin:12px 0 14px}
@@ -249,6 +250,11 @@ main{padding:0 max(5vw,16px) 40px}
 .name{font-size:clamp(20px,2.4vw,24px);line-height:1.2;font-weight:700;}
 .rec{color:var(--mute);font-size:14px;font-weight:400;margin-left:6px}
 .fmt{display:inline-block;font-size:11px;font-weight:700;color:var(--ink);background:var(--line);border-radius:4px;padding:0 6px;margin-right:6px}
+.sets{display:flex;gap:4px;justify-self:end}
+.set{min-width:26px;text-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mute)}
+.set.cur{color:var(--ink);background:rgb(255 255 255/.07);border-radius:6px}
+.win .set{color:var(--ink)}
+.game:has(.sets) .name{font-size:clamp(17px,1.7vw,19px)}
 .score.text{font-size:15px;font-weight:600;white-space:normal;max-width:220px;justify-self:end;text-align:right;line-height:1.3}
 @media(max-width:600px){.score.text{max-width:130px;font-size:14px}}
 .win .name{color:var(--win)}
@@ -317,7 +323,7 @@ function renderSources() {
 let sportList = [{ key: 'cricket', name: 'Cricket', filterLabel: 'Format', sources: ['espn'], competitions: [{ key: 'cricket-intl', name: 'International' }] }];
 const currentSport = () => sportList.find(s => s.key === $('sport').value) || sportList[0];
 const isCricket = () => currentSport().key === 'cricket';
-const unit = () => (['cricket', 'soccer'].includes(currentSport().key) ? 'matches' : 'games');
+const unit = () => (['cricket', 'soccer', 'tennis'].includes(currentSport().key) ? 'matches' : 'games');
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const saved = k => { try { return localStorage.getItem(k); } catch { return null; } };
 
@@ -389,7 +395,9 @@ function card(g) {
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
         ${mark(t)}
         <span class="name">${esc(t.name)}${posText(t.standing)}<span class="rec">${esc(t.record)}</span></span>
-        <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
+        ${g.seriesLabel === 'Tournament'
+          ? `<span class="sets">${g.state === 'pre' ? '' : String(t.score || '').split(/\s{2,}/).filter(Boolean).map((v, k, all) => `<span class="set${k === all.length - 1 && g.state === 'in' ? ' cur' : ''}">${esc(v)}</span>`).join('')}</span>`
+          : `<span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>`}
       </div>`).join('')}
     <div class="foot">${source}${details ? `<span class="hint">${ICON.up}<span class="mouse">Hover for details</span><span class="touch">Tap for details</span></span>` : ''}</div>
     ${details ? `<div class="details">
@@ -431,7 +439,7 @@ const ICON = {
 
 function meta(g) {
   const rows = [];
-  if (g.series) rows.push(['series', g.scoreIsText ? 'Series' : 'League', `${g.format && g.format !== g.series ? `<span class="fmt">${esc(g.format)}</span>` : ''}${esc(g.series)}`]);
+  if (g.series) rows.push(['series', g.seriesLabel || (g.scoreIsText ? 'Series' : 'League'), `${g.format && !g.seriesLabel && !g.series.includes(g.format) ? `<span class="fmt">${esc(g.format)}</span>` : ''}${esc(g.series)}`]);
   if (g.venue?.name) rows.push(['venue', 'Venue', `${esc(g.venue.name)}${g.venue.country && !g.venue.name.includes(g.venue.country) ? `<span class="soft">, ${esc(g.venue.country)}</span>` : ''}`]);
   const lt = localTime(g);
   if (lt) rows.push(['time', g.venue?.tz ? 'Local time at the ground' : 'Start time', lt]);
@@ -738,7 +746,7 @@ let stData = null, stTable = null, stSport = null;
 
 function renderStandings() {
   const sp = sportList.find(s => s.key === stSport) || currentSport();
-  const head = (sub) => `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">${esc(sp.name)} standings</h2>${sub ? `<div class="sh-sub">${sub}</div>` : ''}</div>
+  const head = (sub) => `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">${esc(sp.name)} ${sp.key === 'tennis' ? 'rankings' : 'standings'}</h2>${sub ? `<div class="sh-sub">${sub}</div>` : ''}</div>
     <button class="close" id="sc-close" aria-label="Close standings">${ICON.close}</button></div>`;
   if (!stData || stData.error) {
     $('sheet').innerHTML = head('') + '</div>' + `<div class="sc-msg">${stData ? esc(stData.error) : 'Loading standings…'}</div>`;
@@ -748,6 +756,7 @@ function renderStandings() {
   if (!tables.length) {
     $('sheet').innerHTML = head('') + '</div>' + `<div class="sc-msg">${stSport === 'cricket'
       ? 'None of the cricket series being played right now has a league table. Bilateral series (one country touring another) don\'t have one.'
+      : stSport === 'tennis' ? 'Rankings aren\'t available right now. Please try again shortly.'
       : 'No standings are available right now. The season may be on a break.'}</div>`;
     return;
   }
@@ -771,15 +780,15 @@ function renderStandings() {
   const via = t.via ? `<p class="via">Table from ${esc(t.via)}</p>` : '';
   const groups = t.groups.map(g => `<section class="st-group">${t.groups.length > 1 ? `<h3>${esc(g.name)}</h3>` : ''}
     <div class="st-wrap"><table class="st">
-      <thead><tr><th class="n">#</th><th class="tm">Team</th>${t.columns.map(c => `<th>${esc(c === 'P' ? 'Pts' : c)}</th>`).join('')}</tr></thead>
+      <thead><tr><th class="n">#</th><th class="tm">${sp.key === 'tennis' ? 'Player' : 'Team'}</th>${t.columns.map(c => `<th>${esc(({ P: 'Pts', PTS: sp.key === 'tennis' ? 'Points' : 'PTS', MOVE: 'Move' })[c] || c)}</th>`).join('')}</tr></thead>
       <tbody>${g.rows.map(r => `<tr class="${liveIds.has(r.team.id) ? 'live' : ''}"${r.note?.color ? ` style="--note:${esc(r.note.color)}" title="${esc(r.note.text)}"` : ''}>
         <td class="n">${esc(r.pos)}</td>
         <td class="tm"><span class="tmc">${mark(r.team)}<span class="tmn">${esc(r.team.name)}${liveIds.has(r.team.id) ? '<span class="lv">● LIVE</span>' : ''}</span></span></td>
-        ${t.columns.map((c, i) => `<td class="${i === t.columns.findIndex(x => /^(P|PTS|PCT)$/i.test(x)) ? 'key' : ''}">${esc(r.cells[c] ?? '')}</td>`).join('')}
+        ${t.columns.map((c, i) => { const v = String(r.cells[c] ?? ''); return `<td class="${i === t.columns.findIndex(x => /^(P|PTS|PCT)$/i.test(x)) ? 'key' : ''}${c === 'MOVE' ? (v.startsWith('▲') ? ' up' : v.startsWith('▼') ? ' down' : ' same') : ''}">${esc(v)}</td>`; }).join('')}
       </tr>`).join('')}</tbody>
     </table></div></section>`).join('');
   const legend = t.notes.length ? `<div class="legend">${t.notes.map(n => `<span><i style="background:${esc(n.color)}"></i>${esc(n.text)}</span>`).join('')}</div>` : '';
-  const sub = [t.phase === 'on' ? t.season : '', liveIds.size ? '<span style="color:var(--live)">●</span> teams playing now are highlighted' : ''].filter(Boolean).join(' · ');
+  const sub = [t.phase === 'on' ? t.season : '', liveIds.size ? `<span style="color:var(--live)">●</span> ${sp.key === 'tennis' ? 'players' : 'teams'} playing now are highlighted` : ''].filter(Boolean).join(' · ');
   const scroll = $('sheet').scrollTop;
   const a = document.activeElement;
   const refocus = a?.id === 'lg-pick' ? '#lg-pick' : a?.dataset?.t ? `.itab[data-t="${CSS.escape(a.dataset.t)}"]` : '#sc-close';

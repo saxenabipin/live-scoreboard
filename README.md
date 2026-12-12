@@ -1,6 +1,6 @@
 # Live scoreboard
 
-Cricket, soccer, basketball, American football, baseball and ice hockey, picked from the drop-down at the top.
+Cricket, soccer, basketball, American football, baseball, tennis and ice hockey, picked from the drop-down at the top.
 
 A small live sports scoreboard: a Node backend fetches, translates and caches scores; the page shows them and refreshes every 30 seconds.
 
@@ -76,3 +76,6 @@ Cricket lists the series being played now plus pinned leagues (`SPORTS.cricket.p
 
 ## Match details (all sports)
 Every live card has an expand button next to LIVE. Cricket opens the full scorecard (`/api/match`). Other sports open match details (`/api/game?sport=…&league=…&event=…`, from ESPN's game summary): Summary (score by half/quarter/period/inning, key moments or scoring plays, top performers, venue, attendance, officials), Team stats side by side, and a Box score (basketball, football, hockey, baseball) or Line-ups (soccer). Sections are tabs on wider screens and a drop-down on phones.
+
+## Tennis
+ATP and WTA matches from ESPN, grouped by tournament (the filter chips), with set-by-set scores (tiebreaks in small numbers), seeds, flags and doubles pairs. Standings show the ATP and WTA world rankings (top 100) with movement since the last list. Tennis has no expand view yet.
