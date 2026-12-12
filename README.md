@@ -85,3 +85,6 @@ Cards with broadcast information show a TV button. It lists the official US chan
 
 ## Themes
 Dark and light themes. The sun/moon button in the top-right corner switches them; the choice is remembered in the browser. Until someone picks, the app follows their device setting. Colours live in the `:root` and `:root[data-theme=light]` variables at the top of `public/index.html`.
+
+## Globe view
+The globe button in the top-right corner (next to the theme button) switches between the cards and a 3D globe of the live matches. Each venue's coordinates come from the same Open-Meteo place lookup as its time zone. Hover a point for the score; select a point or a match in the list to fly there and see its card (with the scorecard / details and where-to-watch buttons). The filters still apply. The globe uses globe.gl (MIT), loaded from jsDelivr only when someone opens the globe; the earth images (`public/earth-night.jpg`, `public/earth-day.jpg`) come from three-globe (MIT). The choice of view is remembered in the browser.

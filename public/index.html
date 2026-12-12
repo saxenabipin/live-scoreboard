@@ -44,12 +44,12 @@ h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 #league{appearance:none;-webkit-appearance:none;height:52px;min-height:52px;padding:0 44px 0 16px;border-radius:12px;font-size:16px;font-weight:700;line-height:52px}
 .comp::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);pointer-events:none}
 /* Refresh: icon-only square button (Google Material Symbols "refresh") */
-#refresh,#theme{flex:none;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border-radius:12px;color:var(--ink)}
+#refresh,#theme,#view{flex:none;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border-radius:12px;color:var(--ink)}
 #refresh svg{width:26px;height:26px}
-#theme svg{width:22px;height:22px}
-#theme{position:absolute;top:24px;right:max(5vw,16px);z-index:2}
-.brand{padding-right:64px}
-#refresh:hover,#refresh:focus-visible,#theme:hover,#theme:focus-visible{border-color:var(--mute);background:var(--raise)}
+#theme svg,#view svg{width:22px;height:22px}
+.topbtns{position:absolute;top:24px;right:max(5vw,16px);z-index:2;display:flex;gap:8px}
+.brand{padding-right:124px}
+#refresh:hover,#refresh:focus-visible,#theme:hover,#theme:focus-visible,#view:hover,#view:focus-visible{border-color:var(--mute);background:var(--raise)}
 #refresh.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}.sport,.cta{grid-column:1/-1}.sport select{width:100%}.comp,.comp select{width:100%}.controls:has(.comp[hidden]) .cta{grid-column:auto}}
@@ -244,6 +244,32 @@ main{padding:0 max(5vw,16px) 40px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
+.gv{padding:0 max(5vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.gv-stage{position:relative;height:min(72vh,680px);min-height:360px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--ink) 6%,transparent),transparent 70%),var(--card)}
+.gv-globe{position:absolute;inset:0}
+.gv-globe canvas{display:block;outline:none}
+.gv-msg{position:absolute;inset:auto 16px 16px 16px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
+.gv-msg:empty{display:none}
+.gv-sel{position:absolute;left:14px;top:14px;width:min(340px,calc(100% - 28px));z-index:3;filter:drop-shadow(0 12px 30px var(--shadow-lg))}
+.gv-sel .game{min-height:0}
+.gv-sel .x{position:absolute;top:-10px;right:-10px;z-index:4;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line2)}
+.gv-sel .x svg{width:14px;height:14px}
+.gv-h{margin:0 0 10px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.gv-h .count{font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;background:var(--line);color:var(--ink)}
+.gv-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:min(64vh,620px);overflow:auto}
+.gv-list button{width:100%;min-height:0;display:grid;grid-template-columns:10px 1fr;gap:4px 10px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:700;line-height:1.3}
+.gv-list button:hover,.gv-list button[aria-current=true]{border-color:var(--line2);background:var(--raise)}
+.gv-list button[aria-current=true]{box-shadow:inset 3px 0 0 var(--live)}
+.gv-list .d{width:8px;height:8px;border-radius:50%;background:var(--live)}
+.gv-list .d.off{background:var(--mute)}
+.gv-list small{grid-column:2;font-size:12px;font-weight:500;color:var(--mute)}
+.gv-note{margin:10px 0 0;font-size:12.5px;color:var(--mute);line-height:1.5}
+.gv-tip{background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font:13px/1.4 "Hanken Grotesk",system-ui,sans-serif;box-shadow:0 8px 24px var(--shadow-lg);max-width:260px}
+.gv-tip b{display:block;font-size:14px}
+.gv-tip span{color:var(--mute)}
+body.globe-on .tabs,body.globe-on #games{display:none}
+@media(max-width:860px){.gv{grid-template-columns:1fr}.gv-stage{height:min(62vh,520px)}.gv-list{max-height:none}}
+@media(max-width:600px){.gv-stage{height:420px;min-height:0;border-radius:14px}.gv-sel{left:10px;top:auto;bottom:10px;width:calc(100% - 20px)}}
 .none{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px 16px;font-size:15px}
 .game{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:224px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:box-shadow .4s,border-color .2s;outline:none}
 .game:hover,.game:focus-visible,.game.open{border-color:var(--line2)}
@@ -298,7 +324,10 @@ main{padding:0 max(5vw,16px) 40px}
   <div class="brand">
     <h1><picture><source srcset="/logo.webp" type="image/webp"><img class="logo" src="/logo.png" width="379" height="320" alt="Live Scoreboard"></picture></h1>
   </div>
-  <button id="theme" aria-label="Switch to light theme" title="Switch to light theme"></button>
+  <div class="topbtns">
+    <button id="view" aria-label="Switch to globe view" title="Switch to globe view"></button>
+    <button id="theme" aria-label="Switch to light theme" title="Switch to light theme"></button>
+  </div>
   <div class="controls">
     <label class="sport"><span class="sr">Sport</span>
       <select id="sport" aria-label="Sport"><option value="cricket">Cricket</option></select>
@@ -320,6 +349,18 @@ main{padding:0 max(5vw,16px) 40px}
   <button class="tab" role="tab" id="tab-upcoming" aria-controls="games" aria-selected="false" tabindex="-1" data-tab="upcoming">Upcoming <span class="count" id="n-upcoming">0</span></button>
 </div>
 <main id="games" role="tabpanel"><div class="empty">Loading scores…</div></main>
+<section id="globeView" class="gv" hidden aria-label="Live matches on a globe">
+  <div class="gv-stage">
+    <div id="globe" class="gv-globe" role="img" aria-label="Globe with live match locations"></div>
+    <div id="gmsg" class="gv-msg">Loading globe…</div>
+    <div id="gsel" class="gv-sel" hidden></div>
+  </div>
+  <aside class="gv-side">
+    <h2 class="gv-h">Live now <span class="count" id="gcount">0</span></h2>
+    <ol id="glist" class="gv-list"></ol>
+    <p id="gnote" class="gv-note"></p>
+  </aside>
+</section>
 <div class="sc" id="sc" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sc-title" id="sheet"></div></div>
 
 <script>
@@ -467,6 +508,8 @@ const ICON = {
   up: svg('<path d="m6 15 6-6 6 6"/>'),
   expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
   close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  globe: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3Z"/>'),
+  grid: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>'),
   sun: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>'),
   moon: svg('<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/>'),
   tv: svg('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="m8 2.5 4 3.5 4-3.5"/><path d="m10.2 9.6 4.6 2.9-4.6 2.9z" fill="currentColor" stroke="none"/>'),
@@ -529,6 +572,8 @@ function render(allGames) {
   $('games').setAttribute('aria-labelledby', `tab-${activeTab}`);
   $('games').innerHTML = list.length ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="none">${empty}</div>`;
 
+  if (view === 'globe') renderGlobe(live, fmtNote, tip);
+
   allGames.forEach(g => lastScores[g.id] = g.teams.map(t => t.score).join('|'));
   setTimeout(() => document.querySelectorAll('.flash').forEach(el => el.classList.remove('flash')), 2500);
 }
@@ -584,13 +629,15 @@ setInterval(() => {
 }, 1000);
 
 // Touch screens have no hover: a tap opens or closes a card's details.
-$('games').addEventListener('click', e => {
+const tapDetails = e => {
   const c = e.target.closest('.game');
   if (!c || e.target.closest('a') || !matchMedia('(hover: none)').matches) return;
   const id = c.dataset.id;
   if (openCards.has(id)) { openCards.delete(id); c.blur(); } else openCards.add(id);
   c.classList.toggle('open', openCards.has(id));
-});
+};
+$('games').addEventListener('click', tapDetails);
+$('gsel').addEventListener('click', tapDetails);
 $('games').addEventListener('keydown', e => { if (e.key === 'Escape') document.activeElement?.blur(); });
 
 $('sources').addEventListener('click', e => {
@@ -893,7 +940,7 @@ function closeScorecard(quiet) {
   (back || scReturn)?.focus?.();
 }
 
-$('games').addEventListener('click', e => {
+function cardButtons(e) {
   const b = e.target.closest('.expand');
   if (!b) return;
   e.stopPropagation();
@@ -904,7 +951,9 @@ $('games').addEventListener('click', e => {
   }
   const g = lastGames.find(x => x.id === b.dataset.id);
   if (g) openScorecard(g, b);
-}, true);
+}
+$('games').addEventListener('click', cardButtons, true);
+$('gsel').addEventListener('click', cardButtons, true);
 $('sc').addEventListener('change', e => {
   if (e.target.id === 'lg-pick') { stTable = e.target.value; renderStandings(); }
   if (e.target.id === 'inn-pick') { scInnings = e.target.value; renderScorecard(); }
@@ -928,6 +977,150 @@ document.addEventListener('keydown', e => {
   }
 });
 
+// ── Globe view: live matches on a 3D globe (globe.gl, loaded on first use) ──
+let view = saved('view') === 'globe' ? 'globe' : 'cards';
+let globe = null, globeLoading = null, globeSel = null, globeSpin = true;
+const GLOBE_LIB = 'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+const earth = () => (isLight() ? '/earth-day.jpg' : '/earth-night.jpg');
+const hasWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } };
+
+function loadGlobeLib() {
+  if (window.Globe) return Promise.resolve();
+  if (globeLoading) return globeLoading;
+  globeLoading = new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = GLOBE_LIB; s.async = true; s.onload = ok;
+    s.onerror = () => { globeLoading = null; fail(new Error('load failed')); };
+    document.head.appendChild(s);
+  });
+  return globeLoading;
+}
+
+async function ensureGlobe() {
+  if (globe) return globe;
+  if (!hasWebGL()) throw new Error('webgl');
+  await loadGlobeLib();
+  const el = $('globe');
+  globe = window.Globe({ animateIn: !reduceMotion() })(el)
+    .backgroundColor('rgba(0,0,0,0)')
+    .globeImageUrl(earth())
+    .showAtmosphere(true)
+    .atmosphereColor(isLight() ? '#7fb2ff' : '#6ea8ff')
+    .atmosphereAltitude(0.18)
+    .pointAltitude(0.07).pointRadius(0.95).pointColor(() => '#ff3b4f').pointResolution(20)
+    .labelLat('lat').labelLng('lng').labelText('short').labelSize(1.8).labelDotRadius(0.75)
+    .labelColor(() => (isLight() ? 'rgba(255,255,255,0.95)' : 'rgba(255,240,180,0.95)')).labelResolution(3).labelAltitude(0.012)
+    .labelLabel(p => globeTip(p)).onLabelClick(p => selectGlobeGame(p.games[0].id, true))
+    .pointLabel(p => globeTip(p))
+    .onPointClick(p => selectGlobeGame(p.games[0].id, true))
+    .ringColor(() => t => `rgba(255,77,94,${1 - t})`).ringMaxRadius(4).ringPropagationSpeed(2.2).ringRepeatPeriod(1100);
+  lightenNight();
+  const ctl = globe.controls();
+  ctl.autoRotate = !reduceMotion(); ctl.autoRotateSpeed = 0.45; ctl.enableZoom = true;
+  const stop = () => { globeSpin = false; ctl.autoRotate = false; };
+  el.addEventListener('pointerdown', stop); el.addEventListener('wheel', stop, { passive: true });
+  const size = () => globe.width(el.clientWidth).height(el.clientHeight);
+  const ro = new ResizeObserver(size); ro.observe(el); size();
+  globe.pointOfView({ lat: 20, lng: 10, altitude: 2.3 });
+  return globe;
+}
+
+const globeTip = p => `<div class="gv-tip">${p.games.map(g => `<b>${esc(g.teams.map(t => t.name).join(' v '))}</b><span>${esc(g.teams.map(t => t.score).filter(Boolean).join(' · ') || g.detail || '')}</span>`).join('<br>')}<br><span>${esc(p.place)}</span></div>`;
+// The night-lights earth is very dark up close: give it a faint blue glow in dark mode.
+function lightenNight() {
+  try { const m = globe.globeMaterial(); m.emissive.setHex(isLight() ? 0x000000 : 0x1b2a4a); m.emissiveIntensity = isLight() ? 0 : 0.55; } catch {}
+}
+
+// Matches at the same place share one point.
+function globePoints(games) {
+  const byPlace = new Map();
+  for (const g of games) {
+    const v = g.venue;
+    if (!v || !Number.isFinite(v.lat) || !Number.isFinite(v.lon)) continue;
+    const k = `${v.lat.toFixed(2)},${v.lon.toFixed(2)}`;
+    if (!byPlace.has(k)) byPlace.set(k, { lat: v.lat, lng: v.lon, place: [v.city, v.country].filter(Boolean).join(', ') || v.name, games: [] });
+    byPlace.get(k).games.push(g);
+  }
+  const code = t => (t.abbr || initials(t)).toUpperCase();
+  return [...byPlace.values()].map(p => ({ ...p, short: p.games.length > 1 ? `${p.games.length} live` : p.games[0].teams.map(code).join(' v ') }));
+}
+
+let lastLive = [];
+async function renderGlobe(live, fmtNote = '', tip = '') {
+  lastLive = live;
+  const pts = globePoints(live);
+  const placed = new Set(pts.flatMap(p => p.games.map(g => g.id)));
+  $('gcount').textContent = live.length;
+  $('glist').innerHTML = live.map(g => `<li><button data-id="${esc(g.id)}" aria-current="${g.id === globeSel}">
+      <span class="d${placed.has(g.id) ? '' : ' off'}"></span><span>${esc(g.teams.map(t => t.name).join(' v '))}</span>
+      <small>${esc([g.venue?.city || g.venue?.name, detailText(g)].filter(Boolean).join(' · ') || (placed.has(g.id) ? '' : 'Location not known'))}</small></button></li>`).join('');
+  const off = live.length - placed.size;
+  $('gnote').textContent = !live.length ? `No${fmtNote} ${unit()} live right now.${tip}`
+    : off ? `${off} live ${off === 1 ? 'match has' : 'matches have'} no known location, so ${off === 1 ? "it isn't" : "they aren't"} on the globe.` : 'Drag to spin the globe, scroll or pinch to zoom. Select a point or a match for its card.';
+  if (globeSel && !live.some(g => g.id === globeSel)) closeGlobeCard();
+  else if (globeSel) showGlobeCard(live.find(g => g.id === globeSel));
+  try {
+    const gl = await ensureGlobe();
+    $('gmsg').textContent = live.length ? '' : 'Nothing live right now. Points appear here as matches start.';
+    gl.pointsData(pts).labelsData(pts).ringsData(reduceMotion() ? [] : pts);
+    // New sport or filter: turn the globe to face the live matches.
+    const key = pts.map(p => `${p.lat},${p.lng}`).sort().join('|');
+    if (key && key !== renderGlobe.lastKey && !globeSel) {
+      let x = 0, y = 0, z = 0;
+      for (const q of pts) { const la = q.lat * Math.PI / 180, lo = q.lng * Math.PI / 180; x += Math.cos(la) * Math.cos(lo); y += Math.cos(la) * Math.sin(lo); z += Math.sin(la); }
+      const lng = Math.atan2(y, x) * 180 / Math.PI, lat = Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI;
+      gl.pointOfView({ lat, lng, altitude: 2.2 }, renderGlobe.lastKey === undefined || reduceMotion() ? 0 : 1000);
+    }
+    renderGlobe.lastKey = key;
+  } catch (err) {
+    $('gmsg').textContent = err.message === 'webgl'
+      ? "This device or browser can't draw the 3D globe. The list shows every live match."
+      : "The globe couldn't load. Check your connection; the list still shows every live match.";
+  }
+}
+
+function showGlobeCard(g) {
+  if (!g) return;
+  $('gsel').innerHTML = `<button class="x" id="gsel-x" aria-label="Close match card">${ICON.close}</button>${card(g)}`;
+  $('gsel').hidden = false;
+}
+function closeGlobeCard() {
+  globeSel = null; $('gsel').hidden = true; $('gsel').innerHTML = '';
+  document.querySelectorAll('#glist button[aria-current=true]').forEach(b => b.setAttribute('aria-current', 'false'));
+}
+function selectGlobeGame(id, fromGlobe) {
+  const g = lastLive.find(x => x.id === id);
+  if (!g) return;
+  globeSel = id;
+  document.querySelectorAll('#glist button').forEach(b => b.setAttribute('aria-current', String(b.dataset.id === id)));
+  showGlobeCard(g);
+  const v = g.venue;
+  if (globe && v && Number.isFinite(v.lat)) {
+    globeSpin = false; globe.controls().autoRotate = false;
+    globe.pointOfView({ lat: v.lat, lng: v.lon, altitude: fromGlobe ? Math.min(globe.pointOfView().altitude, 1.6) : 1.5 }, reduceMotion() ? 0 : 1200);
+  }
+}
+$('glist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) selectGlobeGame(b.dataset.id, false); });
+$('gsel').addEventListener('click', e => { if (e.target.closest('#gsel-x')) closeGlobeCard(); });
+
+function showView() {
+  const g = view === 'globe';
+  document.body.classList.toggle('globe-on', g);
+  $('globeView').hidden = !g;
+  $('view').innerHTML = g ? ICON.grid : ICON.globe;
+  const next = g ? 'card view' : 'globe view';
+  $('view').setAttribute('aria-label', `Switch to ${next}`); $('view').title = `Switch to ${next}`;
+  if (g) render(lastGames);
+}
+$('view').addEventListener('click', () => {
+  view = view === 'globe' ? 'cards' : 'globe';
+  save('view', view);
+  showView();
+});
+showView();
+
 // ── Theme: dark / light, remembered in this browser ────────────────
 function showTheme() {
   const light = document.documentElement.getAttribute('data-theme') === 'light';
@@ -936,6 +1129,7 @@ function showTheme() {
   $('theme').setAttribute('aria-label', `Switch to ${next} theme`);
   $('theme').title = `Switch to ${next} theme`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3f5f8' : '#0f1720');
+  if (globe) { globe.globeImageUrl(earth()).atmosphereColor(light ? '#7fb2ff' : '#6ea8ff'); lightenNight(); }
 }
 $('theme').addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';

@@ -81,7 +81,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Other files in public/ (logo, icons). Only plain file names, no folders.
-  const TYPES = { '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.js': 'text/javascript' };
+  const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.js': 'text/javascript' };
   const name = url.pathname.slice(1);
   if (/^[\w.-]+$/.test(name) && TYPES[path.extname(name)]) {
     const file = path.join(__dirname, 'public', name);
