@@ -106,9 +106,15 @@ main{padding:0 max(5vw,16px) 40px}
 .cta:hover,.cta:focus-visible{background:rgb(255 230 0/.1)}
 /* Team marks: flag for national sides, monogram for clubs */
 .mono{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:hsl(var(--h) 45% 30%);border:1px solid hsl(var(--h) 55% 48%);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1}
-.flag{flex:none;width:30px;height:22px;border-radius:4px;object-fit:cover;box-shadow:0 0 0 1px rgb(255 255 255/.15)}
-.team .mono,.team .flag,.team img{width:32px;height:32px}
-.team .flag{height:24px}
+.mk{position:relative;flex:none;display:inline-grid;width:30px;height:30px}
+.mk>*{grid-area:1/1}
+.mk img{width:100%;height:100%;object-fit:contain}
+.mk:has(img) .mono{visibility:hidden}
+.mk.nat{height:22px;align-self:center}
+.mk.nat .mono{height:22px;border-radius:4px}
+.mk.nat img{object-fit:cover;border-radius:4px;box-shadow:0 0 0 1px rgb(255 255 255/.15)}
+.team .mk,.team .mono{width:32px;height:32px}
+.team .mk.nat,.team .mk.nat .mono{height:24px}
 .pos{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);vertical-align:3px;white-space:nowrap}
 .pos b{color:var(--win)}
 /* Standings tables */
@@ -123,10 +129,14 @@ main{padding:0 max(5vw,16px) 40px}
 .st td.n{font-weight:700;color:var(--mute);box-shadow:inset 3px 0 0 var(--note,transparent)}
 .st th.tm,.st td.tm{text-align:left;width:100%}
 .st .tmc{display:flex;align-items:center;gap:10px;min-width:150px}
-.st .tmn{font-weight:700;white-space:normal}
+.st .tmn{font-weight:700;white-space:normal;line-height:1.25}
 .st td.key{font-weight:800;color:var(--ink)}
 .st tr.live td{background:rgb(255 77 94/.07)}
 .st .lv{margin-left:6px;font-size:10px;font-weight:800;color:var(--live)}
+.lg-pick{display:none;position:relative;margin:12px 0 14px}
+.lg-pick select{width:100%;appearance:none;-webkit-appearance:none;min-height:48px;padding:0 44px 0 14px;border-radius:12px;border:1px solid #3a4a5d;background:var(--bg);color:var(--ink);font-size:16px;font-weight:700}
+.lg-pick::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);pointer-events:none}
+@media(max-width:600px){.lg-tabs{display:none}.lg-pick{display:block}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
@@ -275,13 +285,16 @@ const lead = g => {
   const [a, b] = g.teams.map(t => Number(t.score));
   return Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? 0 : 1) : -1;
 };
-// Team marks: a flag for national teams (ESPN's logo is the flag), else a monogram
-// in a colour that is always the same for the same team.
+// Team marks: the team's logo, or its flag for national teams (ESPN's logo is the
+// flag). Monogram fallback, in a colour that is always the same for the same team.
 const hue = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const initials = t => (t.abbr || t.name.split(/\s+/).map(w => w[0]).join('')).slice(0, 4).toUpperCase();
-const mark = t => t.national && t.logo
-  ? `<img class="flag" src="${esc(t.logo)}" alt="" loading="lazy">`
-  : `<span class="mono" style="--h:${hue(t.abbr || t.name)}" aria-hidden="true">${esc(initials(t))}</span>`;
+// The logo (or flag) sits over a monogram; if the image fails to load it removes
+// itself and the monogram shows instead.
+const mono = t => `<span class="mono" style="--h:${hue(t.abbr || t.name)}" aria-hidden="true">${esc(initials(t))}</span>`;
+const mark = t => t.logo
+  ? `<span class="mk${t.national ? ' nat' : ''}">${mono(t)}<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()"></span>`
+  : mono(t);
 const posText = s => s ? `<span class="pos" title="Position in the table"><b>#${esc(s.pos)}</b>${s.group ? ` ${esc(s.group)}` : ''}</span>` : '';
 const openCards = new Set();   // cards tapped open on touch screens (kept across refreshes)
 
@@ -295,7 +308,7 @@ function card(g) {
     <div class="status"><span class="l">${label}${g.state === 'in' && g.scorecard ? `<button class="expand" data-id="${esc(g.id)}" aria-label="Open full scorecard" title="Full scorecard">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
     ${g.teams.map((t, i) => `
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
-        ${t.logo && !t.national ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : mark(t)}
+        ${mark(t)}
         <span class="name">${esc(t.name)}${posText(t.standing)}<span class="rec">${esc(t.record)}</span></span>
         <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
       </div>`).join('')}
@@ -565,8 +578,10 @@ function renderStandings() {
   if (!tables.some(t => t.key === stTable)) stTable = tables[0].key;
   const t = tables.find(x => x.key === stTable);
   const liveIds = new Set(lastGames.filter(g => g.state === 'in').flatMap(g => g.teams.map(x => x.id)).filter(Boolean));
-  const tabs = tables.length > 1 ? `<div class="itabs" role="tablist" aria-label="Leagues">${tables.map(x =>
-    `<button class="itab" role="tab" data-t="${esc(x.key)}" aria-selected="${x.key === stTable}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  const tabs = tables.length > 1 ? `<div class="itabs lg-tabs" role="tablist" aria-label="Leagues">${tables.map(x =>
+    `<button class="itab" role="tab" data-t="${esc(x.key)}" aria-selected="${x.key === stTable}">${esc(x.name)}</button>`).join('')}</div>
+    <label class="lg-pick"><span class="sr">League</span><select id="lg-pick">${tables.map(x =>
+    `<option value="${esc(x.key)}"${x.key === stTable ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
   const groups = t.groups.map(g => `<section class="st-group">${t.groups.length > 1 ? `<h3>${esc(g.name)}</h3>` : ''}
     <div class="st-wrap"><table class="st">
       <thead><tr><th class="n">#</th><th class="tm">Team</th>${t.columns.map(c => `<th>${esc(c === 'P' ? 'Pts' : c)}</th>`).join('')}</tr></thead>
@@ -580,7 +595,7 @@ function renderStandings() {
   const sub = [t.season, liveIds.size ? '<span style="color:var(--live)">●</span> teams playing now are highlighted' : ''].filter(Boolean).join(' · ');
   const scroll = $('sheet').scrollTop;
   const a = document.activeElement;
-  const refocus = a?.dataset?.t ? `.itab[data-t="${CSS.escape(a.dataset.t)}"]` : '#sc-close';
+  const refocus = a?.id === 'lg-pick' ? '#lg-pick' : a?.dataset?.t ? `.itab[data-t="${CSS.escape(a.dataset.t)}"]` : '#sc-close';
   $('sheet').innerHTML = head(sub) + tabs + '</div>' + `<div class="sh-body">${groups}${legend}</div>`;
   $('sheet').scrollTop = scroll;
   if (!$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
@@ -634,6 +649,9 @@ $('games').addEventListener('click', e => {
   const g = lastGames.find(x => x.id === b.dataset.id);
   if (g) openScorecard(g, b);
 }, true);
+$('sc').addEventListener('change', e => {
+  if (e.target.id === 'lg-pick') { stTable = e.target.value; renderStandings(); }
+});
 $('sc').addEventListener('click', e => {
   if (e.target === $('sc') || e.target.closest('#sc-close')) closeScorecard();
   const t = e.target.closest('.itab');
@@ -644,7 +662,7 @@ document.addEventListener('keydown', e => {
   if ($('sc').hidden) return;
   if (e.key === 'Escape') closeScorecard();
   if (e.key === 'Tab') {   // keep keyboard focus inside the overlay
-    const f = [...$('sheet').querySelectorAll('button, a[href]')];
+    const f = [...$('sheet').querySelectorAll('button, a[href], select')].filter(x => x.offsetParent);
     if (!f.length) return;
     if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
