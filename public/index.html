@@ -137,6 +137,14 @@ main{padding:0 max(5vw,16px) 40px}
 .lg-pick select{width:100%;appearance:none;-webkit-appearance:none;min-height:48px;padding:0 44px 0 14px;border-radius:12px;border:1px solid #3a4a5d;background:var(--bg);color:var(--ink);font-size:16px;font-weight:700}
 .lg-pick::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);pointer-events:none}
 @media(max-width:600px){.lg-tabs{display:none}.lg-pick{display:block}}
+.itab .off{margin-left:7px;font-size:10px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:1px 6px;vertical-align:1px}
+.offs{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:start;padding:18px;border:1px dashed #3a4a5d;border-radius:14px;background:rgb(255 255 255/.02)}
+.offs .ico{width:34px;height:34px}
+.offs b{font-size:16px}
+.offs p{margin:6px 0 0;color:var(--ink);font-size:14px}
+.offs p b{font-size:14px;color:var(--win)}
+.offs .soft{color:var(--mute);font-size:13px}
+.offnote{font-size:13px;font-weight:700;color:var(--mute);padding:8px 12px;border-radius:10px;background:rgb(255 255 255/.04);border:1px solid var(--line);width:fit-content}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
@@ -577,11 +585,20 @@ function renderStandings() {
   }
   if (!tables.some(t => t.key === stTable)) stTable = tables[0].key;
   const t = tables.find(x => x.key === stTable);
+  const tag = x => x.phase === 'on' ? '' : ' · off-season';
   const liveIds = new Set(lastGames.filter(g => g.state === 'in').flatMap(g => g.teams.map(x => x.id)).filter(Boolean));
   const tabs = tables.length > 1 ? `<div class="itabs lg-tabs" role="tablist" aria-label="Leagues">${tables.map(x =>
-    `<button class="itab" role="tab" data-t="${esc(x.key)}" aria-selected="${x.key === stTable}">${esc(x.name)}</button>`).join('')}</div>
+    `<button class="itab" role="tab" data-t="${esc(x.key)}" aria-selected="${x.key === stTable}">${esc(x.name)}${x.phase === 'on' ? '' : '<span class="off">off-season</span>'}</button>`).join('')}</div>
     <label class="lg-pick"><span class="sr">League</span><select id="lg-pick">${tables.map(x =>
-    `<option value="${esc(x.key)}"${x.key === stTable ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
+    `<option value="${esc(x.key)}"${x.key === stTable ? ' selected' : ''}>${esc(x.name)}${tag(x)}</option>`).join('')}</select></label>` : '';
+  // Season dates are calendar days (ESPN sends midnight UTC): show them as given.
+  const day = d => { try { return new Date(d).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return ''; } };
+  const offPanel = !t.groups.length ? `<div class="offs">
+      <span class="ico">${ICON.time}</span>
+      <div><b>${esc(t.name)} is in its off-season</b>
+      <p>${t.next ? `The ${esc(t.next.year)} season is scheduled for <b>${esc(day(t.next.start))}${t.next.end ? ` – ${esc(day(t.next.end))}` : ''}</b>. ` : ''}The table will appear here as soon as the first match is played.</p>
+      <p class="soft">ESPN doesn't publish last season's table for this league.</p></div></div>`
+    : t.phase === 'over' ? `<div class="offnote">${esc(t.season ? `${t.season} final standings` : 'Final standings')}${t.next ? ` · next season starts ${esc(day(t.next.start))}` : ''} · off-season</div>` : '';
   const groups = t.groups.map(g => `<section class="st-group">${t.groups.length > 1 ? `<h3>${esc(g.name)}</h3>` : ''}
     <div class="st-wrap"><table class="st">
       <thead><tr><th class="n">#</th><th class="tm">Team</th>${t.columns.map(c => `<th>${esc(c === 'P' ? 'Pts' : c)}</th>`).join('')}</tr></thead>
@@ -592,11 +609,11 @@ function renderStandings() {
       </tr>`).join('')}</tbody>
     </table></div></section>`).join('');
   const legend = t.notes.length ? `<div class="legend">${t.notes.map(n => `<span><i style="background:${esc(n.color)}"></i>${esc(n.text)}</span>`).join('')}</div>` : '';
-  const sub = [t.season, liveIds.size ? '<span style="color:var(--live)">●</span> teams playing now are highlighted' : ''].filter(Boolean).join(' · ');
+  const sub = [t.phase === 'on' ? t.season : '', liveIds.size ? '<span style="color:var(--live)">●</span> teams playing now are highlighted' : ''].filter(Boolean).join(' · ');
   const scroll = $('sheet').scrollTop;
   const a = document.activeElement;
   const refocus = a?.id === 'lg-pick' ? '#lg-pick' : a?.dataset?.t ? `.itab[data-t="${CSS.escape(a.dataset.t)}"]` : '#sc-close';
-  $('sheet').innerHTML = head(sub) + tabs + '</div>' + `<div class="sh-body">${groups}${legend}</div>`;
+  $('sheet').innerHTML = head(sub) + tabs + '</div>' + `<div class="sh-body">${offPanel}${groups}${legend}</div>`;
   $('sheet').scrollTop = scroll;
   if (!$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
 }
