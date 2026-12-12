@@ -25,7 +25,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif}
-header{padding:24px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+header{position:relative;padding:24px max(5vw,16px) 12px;display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
 h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 .brand{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .brand h1{line-height:0}
@@ -47,10 +47,12 @@ h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 #refresh,#theme{flex:none;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border-radius:12px;color:var(--ink)}
 #refresh svg{width:26px;height:26px}
 #theme svg{width:22px;height:22px}
+#theme{position:absolute;top:24px;right:max(5vw,16px);z-index:2}
+.brand{padding-right:64px}
 #refresh:hover,#refresh:focus-visible,#theme:hover,#theme:focus-visible{border-color:var(--mute);background:var(--raise)}
 #refresh.spin svg{animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:8px}.sport,.cta{grid-column:1/-1}.sport select{width:100%}.comp,.comp select{width:100%}.controls:has(.comp[hidden]) .cta{grid-column:auto}}
+@media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}.sport,.cta{grid-column:1/-1}.sport select{width:100%}.comp,.comp select{width:100%}.controls:has(.comp[hidden]) .cta{grid-column:auto}}
 select,button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .bar{padding:0 max(5vw,16px) 12px;display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px}
@@ -296,6 +298,7 @@ main{padding:0 max(5vw,16px) 40px}
   <div class="brand">
     <h1><picture><source srcset="/logo.webp" type="image/webp"><img class="logo" src="/logo.png" width="379" height="320" alt="Live Scoreboard"></picture></h1>
   </div>
+  <button id="theme" aria-label="Switch to light theme" title="Switch to light theme"></button>
   <div class="controls">
     <label class="sport"><span class="sr">Sport</span>
       <select id="sport" aria-label="Sport"><option value="cricket">Cricket</option></select>
@@ -303,7 +306,6 @@ main{padding:0 max(5vw,16px) 40px}
     <button id="standings" class="cta" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg>Standings</button>
     <label class="comp"><span class="sr">Competition</span><select id="league" aria-label="Competition"><option value="cricket-intl">International</option></select></label>
     <button id="refresh" aria-label="Refresh now" title="Refresh now"><svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg></button>
-    <button id="theme" aria-label="Switch to light theme" title="Switch to light theme"></button>
   </div>
 </header>
 <div class="bar">

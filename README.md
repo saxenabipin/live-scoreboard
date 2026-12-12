@@ -84,4 +84,4 @@ ATP and WTA matches from ESPN, grouped by tournament (the filter chips), with se
 Cards with broadcast information show a TV button. It lists the official US channels and streaming services ESPN gives for that match (radio and other countries are left out), each linking to the service's own site (`WATCH_LINKS` in `lib/scores.js`). Services not in that list are shown by name only. The app doesn't play video: live sports streams are licensed to these broadcasters.
 
 ## Themes
-Dark and light themes. The sun/moon button next to refresh switches them; the choice is remembered in the browser. Until someone picks, the app follows their device setting. Colours live in the `:root` and `:root[data-theme=light]` variables at the top of `public/index.html`.
+Dark and light themes. The sun/moon button in the top-right corner switches them; the choice is remembered in the browser. Until someone picks, the app follows their device setting. Colours live in the `:root` and `:root[data-theme=light]` variables at the top of `public/index.html`.
