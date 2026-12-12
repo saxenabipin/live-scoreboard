@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live scoreboard</title>
-<meta name="theme-color" content="#0f1720">
+<meta name="theme-color" content="#06112e">
 <script>
 // Pick the theme before the page draws: the viewer's saved choice, else their device setting.
 (function () {
@@ -19,9 +19,10 @@
 <link rel="preload" as="image" href="/logo.webp" type="image/webp">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0f1720;--card:#18222e;--raise:#1d2937;--head:var(--head);--line:#263342;--line2:var(--line2);--line3:var(--line3);--ink:#eef2f6;--mute:#8a9bb0;--live:#ff4d5e;--win:#ffffff;--accent:#ffffff;--on-win:#0f1720;--up:var(--up);--down:var(--down);--bad:var(--bad);--errbg:var(--errbg);--errink:var(--errink);--scrim:var(--scrim);--shadow-lg:var(--shadow-lg);--shadow-logo:var(--shadow-logo)}
-/* Light theme: same layout, light surfaces; yellow stays the fill, a dark gold for yellow text */
-:root[data-theme=light]{color-scheme:light;--bg:#f3f5f8;--card:#ffffff;--raise:#ffffff;--head:#f5f7fa;--line:#e1e6ed;--line2:#c6cfdb;--line3:#aeb9c7;--ink:#0f1720;--mute:#5a6a7e;--live:#e11d48;--win:#0f1720;--accent:#0f1720;--on-win:#ffffff;--up:#15803d;--down:#dc2626;--bad:#dc2626;--errbg:#fde8ea;--errink:#9f1239;--scrim:rgb(15 23 32/.42);--shadow-lg:rgb(15 23 32/.2);--shadow-logo:rgb(15 23 32/.16)}
+:root{color-scheme:dark;--bg:#06112e;--card:#0c1a3f;--raise:#11224d;--head:#0a1738;--line:#1c2d5a;--line2:#2b3f75;--line3:#3d538f;--ink:#f3f6fc;--mute:#97a5c6;--live:#ff3b3b;--win:#0a6ad8;--accent:#4ea3ff;--on-win:#ffffff;--up:#34d399;--down:#ff5a5f;--bad:#ff5a5f;--errbg:#3a0d18;--errink:#ffb3b8;--scrim:rgb(1 8 26/.62);--shadow-lg:rgb(0 4 16/.55);--shadow-logo:rgb(2 122 240/.28)}
+/* Brand palette from the logo: navy surfaces, electric/royal blue for actions, red for live, silver for muted text */
+/* Light theme: same layout, light surfaces, navy text, royal blue fills */
+:root[data-theme=light]{color-scheme:light;--bg:#eef2f9;--card:#ffffff;--raise:#ffffff;--head:#f3f6fc;--line:#dbe2ee;--line2:#c0cbdf;--line3:#a3b1cb;--ink:#01123c;--mute:#4f5e82;--live:#db0a06;--win:#012b9c;--accent:#0a5fd1;--on-win:#ffffff;--up:#15803d;--down:#dc2626;--bad:#dc2626;--errbg:#fde8ea;--errink:#9f1239;--scrim:rgb(1 18 60/.42);--shadow-lg:rgb(1 18 60/.18);--shadow-logo:rgb(1 18 60/.16)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;padding-bottom:40px}
@@ -170,7 +171,7 @@ main{padding:0 max(5vw,16px) 40px}
 .st .tmn{font-weight:700;white-space:normal;line-height:1.25}
 .st td.key{font-weight:800;color:var(--ink)}
 .st td.up{color:var(--up);font-weight:700}.st td.down{color:var(--down);font-weight:700}.st td.same{color:var(--mute)}
-.st tr.live td{background:rgb(255 77 94/.07)}
+.st tr.live td{background:color-mix(in srgb,var(--live) 8%,transparent)}
 .st .lv{margin-left:6px;font-size:10px;font-weight:800;color:var(--live)}
 .lg-pick{display:none;position:relative;margin:12px 0 14px}
 .lg-pick select{width:100%;appearance:none;-webkit-appearance:none;min-height:48px;padding:0 44px 0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font-size:16px;font-weight:700}
@@ -1088,9 +1089,9 @@ async function ensureGlobe() {
     .backgroundColor('rgba(0,0,0,0)')
     .globeImageUrl(earth())
     .showAtmosphere(true)
-    .atmosphereColor(isLight() ? '#7fb2ff' : '#6ea8ff')
+    .atmosphereColor(isLight() ? '#7fb2ff' : '#3d9bff')
     .atmosphereAltitude(0.18)
-    .pointAltitude(0.07).pointRadius(0.95).pointColor(() => '#ff3b4f').pointResolution(20)
+    .pointAltitude(0.07).pointRadius(0.95).pointColor(() => '#ff3b3b').pointResolution(20)
     .labelLat('lat').labelLng('lng').labelText('short').labelSize(1.8).labelDotRadius(0.75)
     .labelColor(() => (isLight() ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.95)')).labelResolution(3).labelAltitude(0.012)
     .labelLabel(p => globeTip(p)).onLabelClick(p => selectGlobeGame(p.games[0].id, true))
@@ -1211,8 +1212,8 @@ function showTheme() {
   $('theme').innerHTML = light ? ICON.moon : ICON.sun;
   $('theme').setAttribute('aria-label', `Switch to ${next} theme`);
   $('theme').title = `Switch to ${next} theme`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3f5f8' : '#0f1720');
-  if (globe) { if (!liveEarth) globe.globeImageUrl(earth()); globe.atmosphereColor(light ? '#7fb2ff' : '#6ea8ff'); lightenNight(); }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#eef2f9' : '#06112e');
+  if (globe) { if (!liveEarth) globe.globeImageUrl(earth()); globe.atmosphereColor(light ? '#7fb2ff' : '#3d9bff'); lightenNight(); }
 }
 $('theme').addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
