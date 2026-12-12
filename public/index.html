@@ -250,6 +250,9 @@ main{padding:0 max(5vw,16px) 40px}
 .gv-globe canvas{display:block;outline:none}
 .gv-msg{position:absolute;inset:auto 16px 16px 16px;text-align:center;color:var(--mute);font-size:14px;pointer-events:none}
 .gv-msg:empty{display:none}
+.gv-time{position:absolute;right:14px;bottom:12px;font-size:11.5px;color:var(--mute);pointer-events:none;text-align:right}
+.gv-time:empty{display:none}
+@media(max-width:600px){.gv-time{left:12px;right:12px;bottom:auto;top:10px;text-align:center}}
 .gv-sel{position:absolute;left:14px;top:14px;width:min(340px,calc(100% - 28px));z-index:3;filter:drop-shadow(0 12px 30px var(--shadow-lg))}
 .gv-sel .game{min-height:0}
 .gv-sel .x{position:absolute;top:-10px;right:-10px;z-index:4;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line2)}
@@ -353,6 +356,7 @@ body.globe-on .tabs,body.globe-on #games{display:none}
   <div class="gv-stage">
     <div id="globe" class="gv-globe" role="img" aria-label="Globe with live match locations"></div>
     <div id="gmsg" class="gv-msg">Loading globe…</div>
+    <div id="gtime" class="gv-time"></div>
     <div id="gsel" class="gv-sel" hidden></div>
   </div>
   <aside class="gv-side">
@@ -981,6 +985,78 @@ document.addEventListener('keydown', e => {
 let view = saved('view') === 'globe' ? 'globe' : 'cards';
 let globe = null, globeLoading = null, globeSel = null, globeSpin = true;
 const GLOBE_LIB = 'https://cdn.jsdelivr.net/npm/globe.gl@2.46.2/dist/globe.gl.min.js';
+// three.js core, the same version globe.gl 2.46.2 is built with, for the day/night shader and clouds.
+const THREE_CORE = 'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.core.min.js';
+let liveEarth = null;   // { sun, clouds } once the day/night earth is running
+
+// Where the sun is overhead right now (subsolar point), from the date and UTC time.
+function subsolar(d = new Date()) {
+  const start = Date.UTC(d.getUTCFullYear(), 0, 0), day = (d - start) / 864e5;
+  const decl = 23.44 * Math.sin(2 * Math.PI * (284 + day) / 365);
+  const B = 2 * Math.PI * (day - 81) / 364;
+  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);   // minutes
+  const hours = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  let lng = -15 * (hours - 12 + eot / 60);
+  lng = ((lng + 540) % 360) - 180;
+  return { lat: decl, lng };
+}
+// Same lat/lng → 3D direction mapping globe.gl uses for its points.
+function dirOf({ lat, lng }, THREE) {
+  const phi = (90 - lat) * Math.PI / 180, theta = (90 - lng) * Math.PI / 180;
+  return new THREE.Vector3(Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta)).normalize();
+}
+
+const EARTH_VERT = `varying vec2 vUv; varying vec3 vN;
+void main() { vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const EARTH_FRAG = `uniform sampler2D dayT; uniform sampler2D nightT; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN;
+void main() {
+  float d = dot(normalize(vN), sunDir);
+  float lit = smoothstep(-0.10, 0.14, d);                       // soft dusk/dawn band
+  vec3 dayC = texture2D(dayT, vUv).rgb;
+  vec3 nightC = texture2D(nightT, vUv).rgb;
+  vec3 dayside = dayC * (0.80 + 0.30 * clamp(d, 0.0, 1.0));
+  vec3 nightside = nightC * 1.45 + dayC * 0.11 + vec3(0.0, 0.012, 0.035);   // city lights, faint land
+  gl_FragColor = vec4(mix(nightside, dayside, lit), 1.0);
+}`;
+const CLOUD_FRAG = `uniform sampler2D cloudT; uniform vec3 sunDir; varying vec2 vUv; varying vec3 vN;
+void main() {
+  float d = dot(normalize(vN), sunDir);
+  float lit = smoothstep(-0.12, 0.16, d);
+  float a = texture2D(cloudT, vUv).a;
+  gl_FragColor = vec4(mix(vec3(0.32, 0.38, 0.5), vec3(1.0), lit), a * mix(0.16, 0.92, lit));
+}`;
+
+async function startLiveEarth() {
+  if (liveEarth || !globe) return;
+  const THREE = await import(THREE_CORE);
+  const load = url => new Promise((ok, fail) => new THREE.TextureLoader().load(url, ok, undefined, fail));
+  const [dayT, nightT, cloudT] = await Promise.all([load('/earth-day.jpg'), load('/earth-night.jpg'), load('/clouds.webp')]);
+  const sunDir = { value: dirOf(subsolar(), THREE) };
+  globe.globeMaterial(new THREE.ShaderMaterial({
+    uniforms: { dayT: { value: dayT }, nightT: { value: nightT }, sunDir },
+    vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG,
+  }));
+  const r = globe.getGlobeRadius() * 1.008;
+  const clouds = new THREE.Mesh(new THREE.SphereGeometry(r, 75, 75), new THREE.ShaderMaterial({
+    uniforms: { cloudT: { value: cloudT }, sunDir },
+    vertexShader: EARTH_VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false,
+  }));
+  clouds.rotation.y = -Math.PI / 2;   // starting offset; the clouds then drift slowly
+  globe.scene().add(clouds);
+  liveEarth = { sunDir, clouds, THREE };
+  const tick = () => {
+    if (!reduceMotion() && !$('globeView').hidden) clouds.rotation.y += 0.00012;   // slow drift
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  const moveSun = () => { sunDir.value.copy(dirOf(subsolar(), THREE)); showSunTime(); };
+  setInterval(moveSun, 60 * 1000);
+  moveSun();
+}
+function showSunTime() {
+  const t = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('gtime').textContent = `Day and night as of ${t} your time · clouds are illustrative`;
+}
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
 const earth = () => (isLight() ? '/earth-day.jpg' : '/earth-night.jpg');
@@ -1024,12 +1100,14 @@ async function ensureGlobe() {
   const size = () => globe.width(el.clientWidth).height(el.clientHeight);
   const ro = new ResizeObserver(size); ro.observe(el); size();
   globe.pointOfView({ lat: 20, lng: 10, altitude: 2.3 });
+  startLiveEarth().catch(() => {});   // if it can't load, the plain earth image stays
   return globe;
 }
 
 const globeTip = p => `<div class="gv-tip">${p.games.map(g => `<b>${esc(g.teams.map(t => t.name).join(' v '))}</b><span>${esc(g.teams.map(t => t.score).filter(Boolean).join(' · ') || g.detail || '')}</span>`).join('<br>')}<br><span>${esc(p.place)}</span></div>`;
 // The night-lights earth is very dark up close: give it a faint blue glow in dark mode.
 function lightenNight() {
+  if (liveEarth) return;
   try { const m = globe.globeMaterial(); m.emissive.setHex(isLight() ? 0x000000 : 0x1b2a4a); m.emissiveIntensity = isLight() ? 0 : 0.55; } catch {}
 }
 
@@ -1129,7 +1207,7 @@ function showTheme() {
   $('theme').setAttribute('aria-label', `Switch to ${next} theme`);
   $('theme').title = `Switch to ${next} theme`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f3f5f8' : '#0f1720');
-  if (globe) { globe.globeImageUrl(earth()).atmosphereColor(light ? '#7fb2ff' : '#6ea8ff'); lightenNight(); }
+  if (globe) { if (!liveEarth) globe.globeImageUrl(earth()); globe.atmosphereColor(light ? '#7fb2ff' : '#6ea8ff'); lightenNight(); }
 }
 $('theme').addEventListener('click', () => {
   const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
