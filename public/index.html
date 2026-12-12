@@ -63,10 +63,11 @@ main{padding:0 max(5vw,16px) 40px}
 .src:hover,.src:focus-visible{color:var(--ink);border-color:var(--mute);outline:none}
 .src::after{content:attr(data-url);position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;width:max-content;max-width:min(300px,80vw);overflow-wrap:anywhere;background:#000;color:#fff;font-weight:400;font-size:12px;line-height:1.35;padding:6px 9px;border-radius:6px;box-shadow:0 4px 14px rgb(0 0 0/.4);opacity:0;pointer-events:none;transition:opacity .15s}
 .src:hover::after,.src:focus-visible::after{opacity:1}
-.status .l{display:inline-flex;align-items:center;gap:8px}
-.expand{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;min-height:0}
-.expand:hover,.expand:focus-visible{color:var(--ink);border-color:var(--mute);background:var(--bg)}
-.expand svg{width:13px;height:13px}
+.status .l{display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.status .clock{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.expand{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;margin:-6px -4px -6px 0;padding:0;border-radius:10px;border:1.5px solid #4a5d72;background:rgb(255 255 255/.06);color:var(--ink);cursor:pointer;min-height:0;transition:background .15s,border-color .15s,color .15s}
+.expand:hover,.expand:focus-visible{color:#111;border-color:var(--win);background:var(--win)}
+.expand svg{width:17px;height:17px;stroke-width:2.4}
 /* Scorecard overlay */
 .sc{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgb(4 8 14/.72);backdrop-filter:blur(3px);opacity:0;transition:opacity .2s}
 .sc.on{opacity:1}
@@ -224,7 +225,7 @@ main{padding:0 max(5vw,16px) 40px}
 .v .soft{color:var(--mute);font-weight:400}
 .details .foot{padding-top:14px}
 .game.flash{box-shadow:0 0 0 2px var(--win)}
-.status{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:10px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:24px;font-size:13px;color:var(--mute);margin-bottom:10px}
 .badge{font-weight:800;color:var(--live);display:inline-flex;align-items:center;gap:6px}
 .badge::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--live);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.3}}
@@ -354,6 +355,9 @@ const mark = t => t.logo
   ? `<span class="mk${t.national ? ' nat' : ''}">${mono(t)}<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()"></span>`
   : mono(t);
 const posText = s => s ? `<span class="pos" title="Position in the table"><b>#${esc(s.pos)}</b>${s.group ? ` ${esc(s.group)}` : ''}</span>` : '';
+// The match clock or situation ("67'", "Q3 4:12", "Day 2 - Stumps"), unless it
+// only repeats the LIVE badge.
+const detailText = g => (/^(live|in progress|in play|playing)$/i.test((g.detail || '').trim()) ? '' : (g.detail || '').trim());
 const openCards = new Set();   // cards tapped open on touch screens (kept across refreshes)
 
 function card(g) {
@@ -363,7 +367,10 @@ function card(g) {
   const source = g.source ? `<a class="src" href="${esc(g.source.url)}" data-url="${esc(g.source.url)}" target="_blank" rel="noopener">Source: ${esc(g.source.name)}</a>` : '<span></span>';
   const details = meta(g);
   return `<article class="game${changed ? ' flash' : ''}${openCards.has(g.id) ? ' open' : ''}" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.teams.map(t => t.name).join(' v '))}">
-    <div class="status"><span class="l">${label}${g.state === 'in' && (g.scorecard || g.details) ? `<button class="expand" data-id="${esc(g.id)}" aria-label="${g.scorecard ? 'Open full scorecard' : 'Open match details'}" title="${g.scorecard ? 'Full scorecard' : 'Match details'}">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
+    <div class="status"><span class="l">${label}${detailText(g) ? `<span class="clock">${esc(detailText(g))}</span>` : ''}</span>${
+      g.state === 'in' && (g.scorecard || g.details)
+        ? `<button class="expand" data-id="${esc(g.id)}" aria-label="${g.scorecard ? 'Open full scorecard' : 'Open match details'}" title="${g.scorecard ? 'Full scorecard' : 'Match details'}">${ICON.expand}</button>`
+        : ''}</div>
     ${g.teams.map((t, i) => `
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
         ${mark(t)}
