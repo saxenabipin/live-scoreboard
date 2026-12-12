@@ -79,3 +79,6 @@ Every live card has an expand button next to LIVE. Cricket opens the full scorec
 
 ## Tennis
 ATP and WTA matches from ESPN, grouped by tournament (the filter chips), with set-by-set scores (tiebreaks in small numbers), seeds, flags and doubles pairs. Standings show the ATP and WTA world rankings (top 100) with movement since the last list. Tennis has no expand view yet.
+
+## Where to watch
+Cards with broadcast information show a TV button. It lists the official US channels and streaming services ESPN gives for that match (radio and other countries are left out), each linking to the service's own site (`WATCH_LINKS` in `lib/scores.js`). Services not in that list are shown by name only. The app doesn't play video: live sports streams are licensed to these broadcasters.

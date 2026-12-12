@@ -81,6 +81,9 @@ main{padding:0 max(5vw,16px) 40px}
 .status .l{display:inline-flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
 .status .clock{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .expand{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;margin:-6px -4px -6px 0;padding:0;border-radius:10px;border:1.5px solid #4a5d72;background:rgb(255 255 255/.06);color:var(--ink);cursor:pointer;min-height:0;transition:background .15s,border-color .15s,color .15s}
+.acts{display:inline-flex;gap:8px;flex:none}
+.acts .expand{margin:-6px 0}
+.acts .expand:last-child{margin-right:-4px}
 .expand:hover,.expand:focus-visible{color:#111;border-color:var(--win);background:var(--win)}
 .expand svg{width:17px;height:17px;stroke-width:2.4}
 /* Scorecard overlay */
@@ -212,6 +215,17 @@ main{padding:0 max(5vw,16px) 40px}
 .lu-list .ps{font-size:12px;color:var(--mute)}
 .lu-list .off2{color:var(--mute);font-size:12px}
 @media(max-width:600px){.gm-team{font-size:14px;flex-direction:column;text-align:center}.gm-team.r{flex-direction:column;text-align:center}.moments li{grid-template-columns:44px 22px 1fr;font-size:13px}.moments .tm{display:none}}
+.wl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.wl li{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgb(255 255 255/.02)}
+.wl .wi{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:rgb(255 255 255/.06);color:var(--win)}
+.wl .wi svg{width:20px;height:20px}
+.wl b{display:block;font-size:16px}
+.wl small{color:var(--mute);font-size:12px}
+.wl a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;background:var(--win);color:#111;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+.wl a svg{width:15px;height:15px}
+.wl a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wl .nolink{font-size:12px;color:var(--mute)}
+.wnote{margin:0;font-size:12.5px;color:var(--mute);line-height:1.5}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 @media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
@@ -388,9 +402,11 @@ function card(g) {
   const details = meta(g);
   return `<article class="game${changed ? ' flash' : ''}${openCards.has(g.id) ? ' open' : ''}" data-id="${esc(g.id)}" tabindex="0" aria-label="${esc(g.teams.map(t => t.name).join(' v '))}">
     <div class="status"><span class="l">${label}${detailText(g) ? `<span class="clock">${esc(detailText(g))}</span>` : ''}</span>${
+      (g.watch || []).length || (g.state === 'in' && (g.scorecard || g.details)) ? `<span class="acts">${
+      (g.watch || []).length ? `<button class="expand tvb" data-id="${esc(g.id)}" aria-label="Where to watch" title="Where to watch">${ICON.tv}</button>` : ''}${
       g.state === 'in' && (g.scorecard || g.details)
         ? `<button class="expand" data-id="${esc(g.id)}" aria-label="${g.scorecard ? 'Open full scorecard' : 'Open match details'}" title="${g.scorecard ? 'Full scorecard' : 'Match details'}">${ICON.expand}</button>`
-        : ''}</div>
+        : ''}</span>` : ''}</div>
     ${g.teams.map((t, i) => `
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
         ${mark(t)}
@@ -435,6 +451,9 @@ const ICON = {
   up: svg('<path d="m6 15 6-6 6 6"/>'),
   expand: svg('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'),
   close: svg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  tv: svg('<rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="m8 2.5 4 3.5 4-3.5"/><path d="m10.2 9.6 4.6 2.9-4.6 2.9z" fill="currentColor" stroke="none"/>'),
+  stream: svg('<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>'),
+  ext: svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
 };
 
 function meta(g) {
@@ -817,6 +836,24 @@ async function openStandings(from) {
   if (stSport === sport && !$('sc').hidden) renderStandings();
 }
 
+// ── Where to watch (official broadcasters, US) ─────────────────────
+function openWatch(g, from) {
+  closeScorecard(true);
+  scReturn = from;
+  const kindIcon = k => (k === 'Streaming' ? ICON.stream : ICON.tv);
+  $('sheet').innerHTML = `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">Where to watch</h2>
+      <div class="sh-sub"><b>${esc(g.teams.map(t => t.name).join(' v '))}</b> · US broadcasts</div></div>
+      <button class="close" id="sc-close" aria-label="Close">${ICON.close}</button></div></div>
+    <div class="sh-body"><ul class="wl">${g.watch.map(w => `<li><span class="wi" aria-hidden="true">${kindIcon(w.kind)}</span>
+      <span><b>${esc(w.name)}</b><small>${esc(w.kind)}</small></span>
+      ${w.url ? `<a href="${esc(w.url)}" target="_blank" rel="noopener">Open${ICON.ext}</a>` : '<span class="nolink">Check your TV guide</span>'}</li>`).join('')}</ul>
+    <p class="wnote">Official channels and services in the United States, as listed by ESPN. You'll need access to the service to watch; availability can differ outside the US.</p></div>`;
+  $('sc').hidden = false;
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => $('sc').classList.add('on'));
+  $('sc-close')?.focus();
+}
+
 function openScorecard(g, from) {
   stSport = null;
   scGame = g; scData = null; scInnings = null; scReturn = from; gmTab = 'summary';
@@ -842,6 +879,11 @@ $('games').addEventListener('click', e => {
   const b = e.target.closest('.expand');
   if (!b) return;
   e.stopPropagation();
+  if (b.classList.contains('tvb')) {
+    const gw = lastGames.find(x => x.id === b.dataset.id);
+    if (gw) openWatch(gw, b);
+    return;
+  }
   const g = lastGames.find(x => x.id === b.dataset.id);
   if (g) openScorecard(g, b);
 }, true);
