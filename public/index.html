@@ -20,9 +20,18 @@ h1{margin:0;font-size:clamp(28px,5vw,44px);line-height:1.05;font-weight:800}
 .sport select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .sport::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;margin-top:-7px;border-right:3px solid #111;border-bottom:3px solid #111;transform:rotate(45deg);pointer-events:none}
 .sport select option{background:var(--card);color:var(--ink);font-weight:600}
-#league{min-height:52px;font-weight:700}
-#refresh{min-height:52px}
-@media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}.sport{grid-column:1/-1}.sport select{width:100%}}
+/* Competition drop-down: fixed height and own arrow (phones ignore min-height on native selects) */
+.comp{position:relative;display:inline-flex}
+.comp[hidden]{display:none!important}
+#league{appearance:none;-webkit-appearance:none;height:52px;min-height:52px;padding:0 44px 0 16px;border-radius:12px;font-size:16px;font-weight:700;line-height:52px}
+.comp::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(45deg);pointer-events:none}
+/* Refresh: icon-only square button (Google Material Symbols "refresh") */
+#refresh{flex:none;display:grid;place-items:center;width:52px;height:52px;min-height:52px;padding:0;border-radius:12px;color:var(--ink)}
+#refresh svg{width:26px;height:26px}
+#refresh:hover,#refresh:focus-visible{border-color:var(--mute);background:#223040}
+#refresh.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.controls{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:8px}.sport,.cta{grid-column:1/-1}.sport select{width:100%}.comp,.comp select{width:100%}.controls:has(.comp[hidden]) .cta{grid-column:auto}}
 select,button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--win);outline-offset:2px}
 .bar{padding:0 max(5vw,16px) 12px;display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:14px}
@@ -254,8 +263,8 @@ main{padding:0 max(5vw,16px) 40px}
       <select id="sport" aria-label="Sport"><option value="cricket">Cricket</option></select>
     </label>
     <button id="standings" class="cta" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg>Standings</button>
-    <select id="league" aria-label="Competition"><option value="cricket-intl">International</option></select>
-    <button id="refresh">Refresh now</button>
+    <label class="comp"><span class="sr">Competition</span><select id="league" aria-label="Competition"><option value="cricket-intl">International</option></select></label>
+    <button id="refresh" aria-label="Refresh now" title="Refresh now"><svg viewBox="0 -960 960 960" aria-hidden="true"><path fill="currentColor" d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg></button>
   </div>
 </header>
 <div class="bar">
@@ -311,7 +320,7 @@ function fillCompetitions(preferred) {
   const sp = currentSport();
   $('league').innerHTML = sp.competitions.map(c => `<option value="${esc(c.key)}">${esc(c.name)}</option>`).join('');
   if (preferred && sp.competitions.some(c => c.key === preferred)) $('league').value = preferred;
-  $('league').hidden = sp.competitions.length < 2;   // nothing to choose
+  $('league').closest('.comp').hidden = sp.competitions.length < 2;   // nothing to choose
 }
 
 async function loadConfig() {
@@ -494,6 +503,7 @@ document.querySelectorAll('.tab').forEach(t => {
 // ── 4. THE LOOP: fetch → translate → draw, with error handling ─────────
 async function load() {
   const msg = $('msg');
+  $('refresh').classList.add('spin');
   try {
     const asked = $('league').value;
     const res = await fetch(API(asked), { cache: 'no-store' });
@@ -514,6 +524,7 @@ async function load() {
   }
   if (scGame) { scGame = lastGames.find(x => x.id === scGame.id) || scGame; fetchScorecard(); }
   secondsLeft = REFRESH_SECONDS;
+  $('refresh').classList.remove('spin');
 }
 
 setInterval(() => {
