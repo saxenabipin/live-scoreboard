@@ -62,3 +62,6 @@ Live ESPN matches have an expand button next to LIVE. It opens the full scorecar
 
 ## Sports
 Sports and their competitions are listed in `SPORTS` in `lib/scores.js`. Each competition names the ESPN feeds it combines (for example "Top leagues" = Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Champions League, MLS). To add a league, add its ESPN path to a competition. Cricket also has CricketData.org and the full scorecard; other sports use ESPN only.
+
+## Standings
+The Standings button opens the league tables for the chosen sport (`/api/standings?sport=…`), one tab per league, split by conference or group where the league has them. Soccer tables show the qualification and relegation zones. Cards show each team's table position. Tables come from ESPN and are cached for 5 minutes. Cricket shows tables for the series being played now (bilateral tours don't have one). College leagues aren't included. Teams appear as flags (national sides) or monograms (clubs).

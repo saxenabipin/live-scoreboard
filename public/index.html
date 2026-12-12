@@ -101,6 +101,35 @@ main{padding:0 max(5vw,16px) 40px}
 .fow b{color:var(--ink);font-weight:600}
 .sc-msg{padding:30px 20px;color:var(--mute);text-align:center}
 @media(max-width:600px){.sc{padding:0;place-items:end stretch}.sheet{max-height:92vh;border-radius:18px 18px 0 0}.sh-body{padding:14px 14px 22px}.sh-head{padding:14px 14px 0}.tbl{font-size:13px}.tbl th,.tbl td{padding:8px 5px}.tbl .hide-sm{display:none}}
+.cta{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border-radius:12px;border:2px solid var(--win);background:transparent;color:var(--win);font-size:16px;font-weight:800}
+.cta svg{width:18px;height:18px}
+.cta:hover,.cta:focus-visible{background:rgb(255 230 0/.1)}
+/* Team marks: flag for national sides, monogram for clubs */
+.mono{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:hsl(var(--h) 45% 30%);border:1px solid hsl(var(--h) 55% 48%);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1}
+.flag{flex:none;width:30px;height:22px;border-radius:4px;object-fit:cover;box-shadow:0 0 0 1px rgb(255 255 255/.15)}
+.team .mono,.team .flag,.team img{width:32px;height:32px}
+.team .flag{height:24px}
+.pos{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);vertical-align:3px;white-space:nowrap}
+.pos b{color:var(--win)}
+/* Standings tables */
+.st-group{display:grid;gap:8px}
+.st-group h3{margin:0;font-size:15px;font-weight:800}
+.st-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.st{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.st th{position:sticky;top:0;background:#1b2633;font-size:12px;font-weight:600;color:var(--mute);text-align:right;padding:9px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.st td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid rgb(255 255 255/.05)}
+.st tr:last-child td{border-bottom:0}
+.st th.n,.st td.n{width:44px;text-align:center;padding-left:0;padding-right:0}
+.st td.n{font-weight:700;color:var(--mute);box-shadow:inset 3px 0 0 var(--note,transparent)}
+.st th.tm,.st td.tm{text-align:left;width:100%}
+.st .tmc{display:flex;align-items:center;gap:10px;min-width:150px}
+.st .tmn{font-weight:700;white-space:normal}
+.st td.key{font-weight:800;color:var(--ink)}
+.st tr.live td{background:rgb(255 77 94/.07)}
+.st .lv{margin-left:6px;font-size:10px;font-weight:800;color:var(--live)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){.cta{grid-column:1/-1;justify-content:center}.st{font-size:13px}.st td,.st th{padding:8px 7px}.st .tmc{min-width:120px}}
 .none{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px 16px;font-size:15px}
 .game{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:224px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;transition:box-shadow .4s,border-color .2s;outline:none}
 .game:hover,.game:focus-visible,.game.open{border-color:#3a4a5d}
@@ -155,6 +184,7 @@ main{padding:0 max(5vw,16px) 40px}
     <label class="sport"><span class="sr">Sport</span>
       <select id="sport" aria-label="Sport"><option value="cricket">Cricket</option></select>
     </label>
+    <button id="standings" class="cta" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18M9 5v14"/></svg>Standings</button>
     <select id="league" aria-label="Competition"><option value="cricket-intl">International</option></select>
     <button id="refresh">Refresh now</button>
   </div>
@@ -245,6 +275,14 @@ const lead = g => {
   const [a, b] = g.teams.map(t => Number(t.score));
   return Number.isFinite(a) && Number.isFinite(b) && a !== b ? (a > b ? 0 : 1) : -1;
 };
+// Team marks: a flag for national teams (ESPN's logo is the flag), else a monogram
+// in a colour that is always the same for the same team.
+const hue = s => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+const initials = t => (t.abbr || t.name.split(/\s+/).map(w => w[0]).join('')).slice(0, 4).toUpperCase();
+const mark = t => t.national && t.logo
+  ? `<img class="flag" src="${esc(t.logo)}" alt="" loading="lazy">`
+  : `<span class="mono" style="--h:${hue(t.abbr || t.name)}" aria-hidden="true">${esc(initials(t))}</span>`;
+const posText = s => s ? `<span class="pos" title="Position in the table"><b>#${esc(s.pos)}</b>${s.group ? ` ${esc(s.group)}` : ''}</span>` : '';
 const openCards = new Set();   // cards tapped open on touch screens (kept across refreshes)
 
 function card(g) {
@@ -257,8 +295,8 @@ function card(g) {
     <div class="status"><span class="l">${label}${g.state === 'in' && g.scorecard ? `<button class="expand" data-id="${esc(g.id)}" aria-label="Open full scorecard" title="Full scorecard">${ICON.expand}</button>` : ''}</span><span>${esc(g.detail)}</span></div>
     ${g.teams.map((t, i) => `
       <div class="team${t.winner ? ' win' : ''}${i === lead(g) ? ' lead' : ''}">
-        ${t.logo ? `<img src="${esc(t.logo)}" alt="">` : '<span></span>'}
-        <span class="name">${esc(t.name)}<span class="rec">${esc(t.record)}</span></span>
+        ${t.logo && !t.national ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : mark(t)}
+        <span class="name">${esc(t.name)}${posText(t.standing)}<span class="rec">${esc(t.record)}</span></span>
         <span class="score${g.scoreIsText ? ' text' : ''}">${g.state === 'pre' ? '' : esc(t.score)}</span>
       </div>`).join('')}
     <div class="foot">${source}${details ? `<span class="hint">${ICON.up}<span class="mouse">Hover for details</span><span class="touch">Tap for details</span></span>` : ''}</div>
@@ -507,7 +545,69 @@ async function fetchScorecard() {
   if (scGame === g) renderScorecard();
 }
 
+let stData = null, stTable = null, stSport = null;
+
+function renderStandings() {
+  const sp = sportList.find(s => s.key === stSport) || currentSport();
+  const head = (sub) => `<div class="sh-head"><div class="sh-top"><div><h2 class="sh-title" id="sc-title">${esc(sp.name)} standings</h2>${sub ? `<div class="sh-sub">${sub}</div>` : ''}</div>
+    <button class="close" id="sc-close" aria-label="Close standings">${ICON.close}</button></div>`;
+  if (!stData || stData.error) {
+    $('sheet').innerHTML = head('') + '</div>' + `<div class="sc-msg">${stData ? esc(stData.error) : 'Loading standings…'}</div>`;
+    return;
+  }
+  const tables = stData.tables || [];
+  if (!tables.length) {
+    $('sheet').innerHTML = head('') + '</div>' + `<div class="sc-msg">${stSport === 'cricket'
+      ? 'None of the cricket series being played right now has a league table. Bilateral series (one country touring another) don\'t have one.'
+      : 'No standings are available right now. The season may be on a break.'}</div>`;
+    return;
+  }
+  if (!tables.some(t => t.key === stTable)) stTable = tables[0].key;
+  const t = tables.find(x => x.key === stTable);
+  const liveIds = new Set(lastGames.filter(g => g.state === 'in').flatMap(g => g.teams.map(x => x.id)).filter(Boolean));
+  const tabs = tables.length > 1 ? `<div class="itabs" role="tablist" aria-label="Leagues">${tables.map(x =>
+    `<button class="itab" role="tab" data-t="${esc(x.key)}" aria-selected="${x.key === stTable}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  const groups = t.groups.map(g => `<section class="st-group">${t.groups.length > 1 ? `<h3>${esc(g.name)}</h3>` : ''}
+    <div class="st-wrap"><table class="st">
+      <thead><tr><th class="n">#</th><th class="tm">Team</th>${t.columns.map(c => `<th>${esc(c === 'P' ? 'Pts' : c)}</th>`).join('')}</tr></thead>
+      <tbody>${g.rows.map(r => `<tr class="${liveIds.has(r.team.id) ? 'live' : ''}"${r.note?.color ? ` style="--note:${esc(r.note.color)}" title="${esc(r.note.text)}"` : ''}>
+        <td class="n">${esc(r.pos)}</td>
+        <td class="tm"><span class="tmc">${mark(r.team)}<span class="tmn">${esc(r.team.name)}${liveIds.has(r.team.id) ? '<span class="lv">● LIVE</span>' : ''}</span></span></td>
+        ${t.columns.map((c, i) => `<td class="${i === t.columns.findIndex(x => /^(P|PTS|PCT)$/i.test(x)) ? 'key' : ''}">${esc(r.cells[c] ?? '')}</td>`).join('')}
+      </tr>`).join('')}</tbody>
+    </table></div></section>`).join('');
+  const legend = t.notes.length ? `<div class="legend">${t.notes.map(n => `<span><i style="background:${esc(n.color)}"></i>${esc(n.text)}</span>`).join('')}</div>` : '';
+  const sub = [t.season, liveIds.size ? '<span style="color:var(--live)">●</span> teams playing now are highlighted' : ''].filter(Boolean).join(' · ');
+  const scroll = $('sheet').scrollTop;
+  const a = document.activeElement;
+  const refocus = a?.dataset?.t ? `.itab[data-t="${CSS.escape(a.dataset.t)}"]` : '#sc-close';
+  $('sheet').innerHTML = head(sub) + tabs + '</div>' + `<div class="sh-body">${groups}${legend}</div>`;
+  $('sheet').scrollTop = scroll;
+  if (!$('sc').hidden) $('sheet').querySelector(refocus)?.focus({ preventScroll: true });
+}
+
+async function openStandings(from) {
+  closeScorecard(true);
+  stSport = currentSport().key; stData = null; stTable = null; scReturn = from;
+  renderStandings();
+  $('sc').hidden = false;
+  document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => $('sc').classList.add('on'));
+  $('sc-close')?.focus();
+  const sport = stSport;
+  try {
+    const res = await fetch(`/api/standings?sport=${encodeURIComponent(sport)}`, { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    if (stSport !== sport) return;
+    stData = res.ok ? d : { error: d.error || `Server error ${res.status}` };
+  } catch (err) {
+    if (stSport === sport) stData = { error: `Couldn't load standings (${err.message}).` };
+  }
+  if (stSport === sport && !$('sc').hidden) renderStandings();
+}
+
 function openScorecard(g, from) {
+  stSport = null;
   scGame = g; scData = null; scInnings = null; scReturn = from;
   renderScorecard();
   $('sc').hidden = false;
@@ -516,13 +616,14 @@ function openScorecard(g, from) {
   $('sc-close')?.focus();
   fetchScorecard();
 }
-function closeScorecard() {
+function closeScorecard(quiet) {
   if ($('sc').hidden) return;
+  if (quiet) { $('sc').hidden = true; $('sc').classList.remove('on'); scGame = null; scData = null; stSport = null; return; }
   $('sc').classList.remove('on');
   document.body.style.overflow = '';
   setTimeout(() => { $('sc').hidden = true; }, 200);
-  const back = scReturn && document.querySelector(`.expand[data-id="${CSS.escape(scGame.id)}"]`);
-  scGame = null; scData = null;
+  const back = scGame && document.querySelector(`.expand[data-id="${CSS.escape(scGame.id)}"]`);
+  scGame = null; scData = null; stSport = null;
   (back || scReturn)?.focus?.();
 }
 
@@ -536,7 +637,8 @@ $('games').addEventListener('click', e => {
 $('sc').addEventListener('click', e => {
   if (e.target === $('sc') || e.target.closest('#sc-close')) closeScorecard();
   const t = e.target.closest('.itab');
-  if (t) { scInnings = Number(t.dataset.p); renderScorecard(); }
+  if (t && t.dataset.t) { stTable = t.dataset.t; renderStandings(); }
+  else if (t) { scInnings = Number(t.dataset.p); renderScorecard(); }
 });
 document.addEventListener('keydown', e => {
   if ($('sc').hidden) return;
@@ -550,6 +652,7 @@ document.addEventListener('keydown', e => {
 });
 
 $('refresh').addEventListener('click', load);
+$('standings').addEventListener('click', e => openStandings(e.currentTarget));
 function restart() {
   lastScores = {}; lastGames = []; activeFormat = 'all'; openCards.clear(); sourceHealth = {};
   $('msg').className = ''; $('msg').textContent = '';
