@@ -80,6 +80,17 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(path.join(__dirname, 'public', 'index.html')).pipe(res);
   }
 
+  // Other files in public/ (logo, icons). Only plain file names, no folders.
+  const TYPES = { '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.css': 'text/css', '.js': 'text/javascript' };
+  const name = url.pathname.slice(1);
+  if (/^[\w.-]+$/.test(name) && TYPES[path.extname(name)]) {
+    const file = path.join(__dirname, 'public', name);
+    if (fs.existsSync(file)) {
+      res.writeHead(200, { 'Content-Type': TYPES[path.extname(name)], 'Cache-Control': 'public, max-age=86400' });
+      return fs.createReadStream(file).pipe(res);
+    }
+  }
+
   res.writeHead(404); res.end('Not found');
 });
 
